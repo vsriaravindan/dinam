@@ -58,6 +58,14 @@ void main() {
       await settle();
     }
 
+    Future<void> waitForText(String text, {int seconds = 25}) async {
+      final end = DateTime.now().add(Duration(seconds: seconds));
+      while (DateTime.now().isBefore(end)) {
+        await tester.pump(const Duration(milliseconds: 250));
+        if (find.text(text).evaluate().isNotEmpty) return;
+      }
+    }
+
     Future<void> typeInto(Finder finder, String text) async {
       await tester.tap(finder);
       await tester.pump(const Duration(milliseconds: 100));
@@ -167,11 +175,13 @@ void main() {
     ));
     await settle();
     await tapText('Apply now');
+    await waitForText('WALLPAPER APPLIED');
     expect(find.text('WALLPAPER APPLIED'), findsOneWidget);
     await shot('11_wallpaper_applied');
     await tester.pump(const Duration(milliseconds: 2200));
     await settle();
     await tapText('Restore');
+    await waitForText('WALLPAPER RESTORED');
     expect(find.text('WALLPAPER RESTORED'), findsOneWidget);
     await shot('12_wallpaper_restored');
     await tester.pump(const Duration(milliseconds: 2200));

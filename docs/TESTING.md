@@ -43,7 +43,12 @@ slow — see `/home/ubuntu/projects/android-emulator-mf30`):
 cd /home/ubuntu/projects/android-emulator-mf30 && ./scripts/run-emulator.sh && ./scripts/wait-for-boot.sh
 cd /home/ubuntu/projects/dinam
 bash scripts/capture_screenshots.sh 1200 &
-SHOTS_DIR=/home/ubuntu/projects/dinam/shots/local bash -c 'flutter test integration_test/app_flows_test.dart -d emulator-5554'
+# install once so the notification permission can be pre-granted (otherwise the
+# system permission dialog covers the birth-details step on API 33+)
+flutter build apk --debug
+adb install -r build/app/outputs/flutter-apk/app-debug.apk
+adb shell pm grant app.dinam.calendar android.permission.POST_NOTIFICATIONS
+flutter test integration_test/app_flows_test.dart -d emulator-5554
 ```
 
 ## Unit / controller / widget tests (`test/`)
