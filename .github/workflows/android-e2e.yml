@@ -61,7 +61,13 @@ jobs:
           sudo apt-get clean
           df -h / /home/runner
       - name: Build debug APK before booting the emulator
-        run: flutter build apk --debug
+        run: |
+          flutter build apk --debug
+          # Keep a copy of the real app APK: `flutter test integration_test`
+          # later overwrites build/.../app-debug.apk with its test-entrypoint
+          # build, and the post-test check launches this copy like a user would.
+          mkdir -p artifacts
+          cp build/app/outputs/flutter-apk/app-debug.apk artifacts/app-debug.apk
       - name: Enable KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

@@ -62,10 +62,15 @@ done
 adb logcat -d > artifacts/logcat-test.txt
 
 # ------------------------------------------- normal launch + native checks
-# flutter test uninstalls its copy on exit, so install the debug APK fresh,
-# start it the way a user would, and inspect the app's files and alarms.
-echo "--- launch the built debug APK normally (fresh install) ---" >> artifacts/integration-test.txt
-adb install -r build/app/outputs/flutter-apk/app-debug.apk > artifacts/install.txt 2>&1
+# flutter test uninstalls its copy on exit, so install the real app APK
+# (saved by the workflow before the test build overwrote the build path),
+# start it the way a user would, and inspect its files and alarms.
+echo "--- launch the real debug APK normally (fresh install) ---" >> artifacts/integration-test.txt
+APP_APK=artifacts/app-debug.apk
+if [ ! -f "$APP_APK" ]; then
+  APP_APK=build/app/outputs/flutter-apk/app-debug.apk
+fi
+adb install -r "$APP_APK" > artifacts/install.txt 2>&1
 adb shell am start -n app.dinam.calendar/.MainActivity >> artifacts/install.txt 2>&1
 for _ in $(seq 1 60); do
   adb shell run-as app.dinam.calendar ls files 2>/dev/null | grep -q dinam_state.json && break

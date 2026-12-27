@@ -94,3 +94,6 @@ All tables are read once at startup; lookups are binary searches over
   of a direct `ACTION_OPEN_DOCUMENT` intent.
 - The tamper check compares the signing certificate with the original's hash
   in code; this rebuild does not, because it cannot be signed with that key.
+- The manifest keeps the Activity alive across `colorMode` changes, so
+  applying a wallpaper (which changes Android's dynamic colours) no longer
+  recreates the Activity mid-use.

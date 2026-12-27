@@ -22,6 +22,13 @@ The e2e job uploads `artifacts/`:
 The job fails on a test assertion, a non-zero `flutter test` exit, or a native
 crash line in logcat.
 
+The emulator step runs `scripts/ci_e2e.sh`, which first dismisses boot-time
+ANR dialogs and keeps the screen on, then tries the flow up to three times
+(a fresh emulator occasionally traps `flutter test`'s live binding at
+`0 tests passed`; the next attempt runs cleanly), and finally installs the
+debug APK fresh to check a normal launch, the native state file and both
+registered alarms.
+
 ## Local commands
 
 ```bash
