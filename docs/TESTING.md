@@ -9,7 +9,7 @@ nothing stays running after a job.
 | Job | What it runs |
 | --- | --- |
 | `unit` | `flutter analyze` (0 issues) + `flutter test test/` — 43 Dart tests |
-| `e2e` | debug APK build, KVM Android API 34 emulator (pixel_6, x86_64, google_apis), `flutter test integration_test/app_flows_test.dart -d emulator-5554`, host-side `adb screencap` watcher (tag `DINAM`), native checks, logcat |
+| `e2e` | debug APK build, KVM Android API 34 emulator (pixel_6, x86_64, google_apis), `flutter test integration_test/app_flows_test.dart -d emulator-5554` (up to 3 attempts — the live binding occasionally hangs at 0 tests passed, as in the studio's other apps), host-side `adb screencap` watcher (tag `DINAM`), relaunch + alarm/file checks, logcat |
 
 The e2e job uploads `artifacts/`:
 

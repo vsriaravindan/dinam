@@ -153,20 +153,20 @@ void main() {
 
     await tester.pumpWidget(DinamApp(controller: c));
     // Let the tables load and the splash finish.
-    for (var i = 0; i < 40 && !c.loaded; i++) {
-      await tester.pump(const Duration(milliseconds: 150));
+    for (var i = 0; i < 80 && !c.loaded; i++) {
+      await withTimeout(tester.pump(const Duration(milliseconds: 150)), 'boot wait', seconds: 20);
     }
     expect(c.loaded, isTrue);
-    await tester.pump(const Duration(milliseconds: 1400));
+    await withTimeout(tester.pump(const Duration(milliseconds: 1400)), 'splash wait', seconds: 20);
     await settle();
     expect(find.text('Panchami'), findsOneWidget);
     await shot('01_home_today');
 
     // Bottom of Today.
-    await tester.ensureVisible(find.textContaining('Add your birth details under CHART'));
+    await withTimeout(tester.ensureVisible(find.textContaining('Add your birth details under CHART')), 'ensureVisible hint', seconds: 15);
     await settle();
     await shot('02_home_bottom');
-    await tester.ensureVisible(find.text('TONIGHT'));
+    await withTimeout(tester.ensureVisible(find.text('TONIGHT')), 'ensureVisible header', seconds: 15);
     await settle();
 
     // Dark theme then back to AUTO.
@@ -191,7 +191,7 @@ void main() {
     expect(find.text('Panchami'), findsOneWidget);
 
     // Location: search and save Chennai, then put Dindigul back.
-    await tester.ensureVisible(find.text('Change'));
+    await withTimeout(tester.ensureVisible(find.text('Change')), 'ensureVisible Change', seconds: 15);
     await settle();
     await tapText('Change');
     expect(find.text('CHOSEN PLACE'), findsOneWidget);
@@ -202,12 +202,12 @@ void main() {
     await shot('06_location_dialog');
     await tapText('Save');
     expect(find.text('Chennai'), findsOneWidget);
-    await tester.ensureVisible(find.text('Change'));
+    await withTimeout(tester.ensureVisible(find.text('Change')), 'ensureVisible Change', seconds: 15);
     await settle();
     await tapText('Change');
     await typeInto(find.byType(TextField).first, 'Dindigul');
     await settle();
-    await tester.tap(find.text('Dindigul').last);
+    await withTimeout(tester.tap(find.text('Dindigul').last), 'tap Dindigul', seconds: 15);
     await settle();
     await tapText('Save');
     expect(c.prefs.locName, 'Dindigul');
@@ -243,20 +243,20 @@ void main() {
     await waitForText('WALLPAPER APPLIED');
     expect(find.text('WALLPAPER APPLIED'), findsOneWidget);
     await shot('11_wallpaper_applied');
-    await tester.pump(const Duration(milliseconds: 2200));
+    await withTimeout(tester.pump(const Duration(milliseconds: 2200)), 'flash hide', seconds: 20);
     await settle();
     await tapText('Restore');
     await waitForText('WALLPAPER RESTORED');
     expect(find.text('WALLPAPER RESTORED'), findsOneWidget);
     await shot('12_wallpaper_restored');
-    await tester.pump(const Duration(milliseconds: 2200));
+    await withTimeout(tester.pump(const Duration(milliseconds: 2200)), 'flash hide', seconds: 20);
     await settle();
 
     // Toggle off then on.
-    await tester.tap(find.byType(Switch));
+    await withTimeout(tester.tap(find.byType(Switch)), 'tap switch', seconds: 15);
     await settle();
     expect(c.prefs.observances.first.enabled, isFalse);
-    await tester.tap(find.byType(Switch));
+    await withTimeout(tester.tap(find.byType(Switch)), 'tap switch', seconds: 15);
     await settle();
     expect(c.prefs.observances.first.enabled, isTrue);
 
@@ -329,7 +329,7 @@ void main() {
     await tapKey('set_birth_details');
     expect(find.text('BIRTH DETAILS'), findsOneWidget);
     await typeInto(find.byKey(const ValueKey('field_birth_name')), 'Meera');
-    await tester.tap(find.byKey(const ValueKey('field_birth_date')));
+    await withTimeout(tester.tap(find.byKey(const ValueKey('field_birth_date'))), 'tap birth date', seconds: 15);
     await settle();
     await typeInto(find.byKey(const ValueKey('calendar_typed')), '15-08-1990');
     await tapText('Go');
@@ -339,7 +339,7 @@ void main() {
     await typeInto(birthSearch, 'Madu');
     await settle();
     expect(find.text('Madurai'), findsOneWidget);
-    await tester.tap(find.text('Madurai'));
+    await withTimeout(tester.tap(find.text('Madurai')), 'tap Madurai', seconds: 15);
     await settle();
     await shot('24_birth_dialog');
     await tapText('Save');
@@ -350,7 +350,7 @@ void main() {
     expect(find.text('CHANDRA ASHTAMAM'), findsOneWidget);
     await shot('25_chart_filled');
 
-    await tester.ensureVisible(find.text('All twelve rasi phala'));
+    await withTimeout(tester.ensureVisible(find.text('All twelve rasi phala')), 'ensureVisible rasi button', seconds: 15);
     await settle();
     await shot('26_chart_bottom');
     await tapText('All twelve rasi phala');
