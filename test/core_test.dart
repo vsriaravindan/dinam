@@ -3,16 +3,20 @@ import 'package:dinam/core/chandra_alerts.dart';
 import 'package:dinam/core/dasha.dart';
 import 'package:dinam/core/festivals.dart';
 import 'package:dinam/core/formats.dart';
+import 'package:dinam/core/jyotisha.dart';
 import 'package:dinam/core/models.dart';
+import 'package:dinam/core/names.dart';
 import 'package:dinam/core/panchangam.dart';
-import 'package:dinam/core/rasi_palan.dart';
 import 'package:dinam/core/tithi.dart';
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 
 // Dindigul, the app's default location.
 const double lat = 10.3624;
 const double lon = 77.9695;
+
+/// Epoch ms for an IST wall-clock time.
+int utcMsIst(int y, int m, int d, int hh, int mm) =>
+    DateTime.utc(y, m, d, hh, mm).millisecondsSinceEpoch - istOffsetMs;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -21,8 +25,8 @@ void main() {
     await Tithi.instance.load();
   });
 
-  group('tithi tables', () {
-    test('27 Dec 2026 is Krsna Panchami, Ayilyam, Vishkambha at sunset', () {
+  group('panchanga at sunset', () {
+    test('should read Krsna Panchami, Ayilyam, Vishkambha and Kaulava on 27 Dec 2026', () {
       final t = Tithi.instance;
       final noon = utcMsIst(2026, 12, 27, 12, 0);
       final sunset = t.sunsetFor(noon, lat, lon);
@@ -30,16 +34,15 @@ void main() {
       expect(th[0], 20);
       expect(t.bareName(th[0]), 'Panchami');
       expect(t.label(th[0]), 'Krsna (theipirai) Panchami');
+      expect(t.scriptName(th[0]), 'பஞ்சமி');
       expect(t.nakshatraAt(sunset), 8);
       expect(Tithi.nakshatras[t.nakshatraAt(sunset)], 'Ayilyam');
       expect(t.yogaAt(sunset), 0);
       expect(yogaNames[t.yogaAt(sunset)], 'Vishkambha');
-      final ti = t.at(sunset);
-      final half = ((sunset ~/ 60000) - ti[1]) / (ti[2] - ti[1]) >= 0.5;
-      expect(karanaName(th[0], half), 'Kaulava');
+      expect(karanaNameOf(t.karanaAt(sunset)), 'Kaulava');
     });
 
-    test('sunrise and sunset for 27 Dec 2026 at Dindigul', () {
+    test('should give 06:33 and 18:04 sunrise/sunset on 27 Dec 2026 at Dindigul', () {
       final t = Tithi.instance;
       final noon = utcMsIst(2026, 12, 27, 12, 0);
       final d = Tithi.local(noon);
@@ -51,7 +54,7 @@ void main() {
       expect(fmtClock((t.sunsetFor(noon, lat, lon) - dayStart) / 60000), '06:04 PM');
     });
 
-    test('Tamil month and day on 27 Dec 2026 are Margazhi 12', () {
+    test('should call 27 Dec 2026 Margazhi 12', () {
       final t = Tithi.instance;
       final noon = utcMsIst(2026, 12, 27, 12, 0);
       final moment = t.sunsetFor(noon, lat, lon);
@@ -59,7 +62,7 @@ void main() {
       expect(((moment - t.monthStartFor(moment)) ~/ 86400000) + 1, 12);
     });
 
-    test('week strip tithi numbers 27 Dec 2026 .. 2 Jan 2027', () {
+    test('should list the same week-strip tithi numbers 27 Dec 2026 .. 2 Jan 2027', () {
       final t = Tithi.instance;
       final nums = <int>[];
       for (var i = 0; i < 7; i++) {
@@ -70,10 +73,14 @@ void main() {
       expect(nums, [5, 6, 7, 8, 9, 10, 11]);
     });
 
-    test('lookup before the table start clamps to the first row', () {
+    test('should compute spans in the 20th century as well (1905)', () {
       final t = Tithi.instance;
-      final th = t.at(Tithi.utcMs(1949, 1, 1, 0, 0));
+      final ms = utcMsIst(1905, 6, 15, 12, 0);
+      final th = t.at(ms);
       expect(th[0], inInclusiveRange(1, 30));
+      expect(t.monthAt(ms), inInclusiveRange(0, 11));
+      expect(th[1], lessThan(ms));
+      expect(th[2], greaterThan(ms));
     });
   });
 
@@ -91,7 +98,7 @@ void main() {
       return out;
     }
 
-    test('December 2026 marks match the original calendar', () {
+    test('should mark December 2026 like the Tamil calendar', () {
       final marks = monthMarks(2026, 12);
       expect(marks[4], ['EKADASI']);
       expect(marks[6], ['BULL']);
@@ -105,7 +112,7 @@ void main() {
       expect(marks.containsKey(27), isFalse);
     });
 
-    test('major festivals come before minor marks', () {
+    test('should put major festivals before minor marks', () {
       final ms = utcMsIst(2027, 1, 14, 12, 0);
       final marks = Festivals.instance.forDay(ms, lat, lon, Tithi.instance.sunsetFor(ms, lat, lon));
       expect(marks.first.name, 'Pongal');
@@ -113,7 +120,7 @@ void main() {
       expect(marks.first.tone, Tone.festival);
     });
 
-    test('Pradosham follows the basis tithi (sunset by default)', () {
+    test('should tie Pradosham to the sunset tithi', () {
       final ms = utcMsIst(2026, 12, 21, 12, 0);
       final t = Tithi.instance;
       final sunset = t.sunsetFor(ms, lat, lon);
@@ -122,8 +129,8 @@ void main() {
     });
   });
 
-  group('panchangam', () {
-    test('kalam octants for Sunday 27 Dec 2026', () {
+  group('panchangam timing', () {
+    test('should place Rahu kalam, Yamagandam and Kuligai in their Sunday octants', () {
       final ms = utcMsIst(2026, 12, 27, 12, 0);
       final sunrise = Tithi.instance.sunriseFor(ms, lat, lon);
       final sunset = Tithi.instance.sunsetFor(ms, lat, lon);
@@ -136,13 +143,19 @@ void main() {
       expect(k.$3.start - sunrise, closeTo(dayLen * 6 / 8, 2));
     });
 
-    test('abhijit is 48 minutes around noon', () {
+    test('should centre Abhijit 24 minutes either side of midday', () {
       final ab = Panchangam.instance.abhijit(1000, 9000);
       expect(ab.start, 5000 - 1440000);
       expect(ab.end, 5000 + 1440000);
     });
 
-    test('gowri has 16 spans and knows auspicious names', () {
+    test('should give Brahma muhurta as the last two muhurtas before sunrise', () {
+      final b = Panchangam.instance.brahmaMuhurta(10000000);
+      expect(b.start, 10000000 - 96 * 60000);
+      expect(b.end, 10000000 - 48 * 60000);
+    });
+
+    test('should build 16 Gowri spans starting at sunrise and sunset', () {
       final ms = utcMsIst(2026, 12, 27, 12, 0);
       final t = Tithi.instance;
       final sunrise = t.sunriseFor(ms, lat, lon);
@@ -155,10 +168,31 @@ void main() {
       expect(Panchangam.instance.isAuspicious('Amirtham'), isTrue);
       expect(Panchangam.instance.isAuspicious('Rogam'), isFalse);
     });
+
+    test('should return good windows that avoid every kalam window', () {
+      final ms = utcMsIst(2026, 12, 27, 12, 0);
+      final t = Tithi.instance;
+      final sunrise = t.sunriseFor(ms, lat, lon);
+      final sunset = t.sunsetFor(ms, lat, lon);
+      final next = t.sunriseFor(ms + 86400000, lat, lon);
+      final good = Panchangam.instance.goodWindows(ms, sunrise, sunset, next);
+      expect(good, isNotEmpty);
+      final (rk, yk, kk) = Panchangam.instance.kalam(ms, sunrise, sunset);
+      for (final w in good) {
+        expect(w.end, greaterThan(w.start));
+        for (final bad in [rk, yk, kk]) {
+          expect(w.end <= bad.start || w.start >= bad.end, isTrue, reason: '${w.name} overlaps ${bad.name}');
+        }
+      }
+      // Sorted and non-overlapping.
+      for (var i = 1; i < good.length; i++) {
+        expect(good[i].start, greaterThanOrEqualTo(good[i - 1].end));
+      }
+    });
   });
 
   group('dasha', () {
-    test('Ketu first period starts from the birth nakshatra position', () {
+    test('should start the Vimshottari cycle from the birth nakshatra lord', () {
       final birth = utcMsIst(1990, 6, 15, 8, 30);
       final t = Tithi.instance;
       final nak = t.nakshatraAt(birth);
@@ -167,21 +201,21 @@ void main() {
       expect(cur!.maha, Dasha.lords[nak % 9]);
       expect(cur.mahaEnd, greaterThan(birth));
       expect(cur.antarEnd, lessThanOrEqualTo(cur.mahaEnd));
+      expect(Dasha.lords, contains(cur.pratyantar));
     });
 
-    test('no dasha without birth details', () {
+    test('should have no dasha without birth details', () {
       expect(Dasha.instance.current(0, -1, 1000), isNull);
     });
   });
 
   group('chandra alerts', () {
-    test('no alert without a natal moon', () {
+    test('should produce no alert without a natal moon', () {
       expect(ChandraAlerts.instance.message(natalMoon: -1, nowMs: 0), isNull);
     });
 
-    test('message title is today/tomorrow and body names the 8th sign', () {
+    test('should title the alert today/tomorrow and name the 8th sign', () {
       final t = Tithi.instance;
-      // Find an Ashtamam window for natal moon in Mesham (0): 8th is Vrichigam (7).
       final now = utcMsIst(2026, 12, 27, 10, 0);
       final windows = t.transitWindows(7, now, 2);
       expect(windows, isNotEmpty);
@@ -199,33 +233,8 @@ void main() {
     });
   });
 
-  group('rasi palan', () {
-    setUpAll(() async {
-      final text = await rootBundle.loadString('assets/data/rasi_palan.txt');
-      RasiPalan.instance.loadText(text);
-    });
-
-    test('printed word for 27 Dec 2026 Mesham exists and is a known word', () {
-      final dayStart = utcMsIst(2026, 12, 27, 0, 0);
-      final w = RasiPalan.instance.publishedWord(dayStart, 0);
-      expect(w, isNotNull);
-      expect(w, isNotEmpty);
-      expect(RasiPalan.instance.publishedWord(utcMsIst(2024, 12, 31, 0, 0), 0), isNull);
-      expect(RasiPalan.instance.publishedWord(utcMsIst(2028, 1, 2, 0, 0), 0), isNull);
-    });
-
-    test('pali fallback is deterministic per house and tithi', () {
-      final a = RasiPalan.instance.paliWord(1, 20);
-      final b = RasiPalan.instance.paliWord(1, 20);
-      expect(a, b);
-      expect(RasiPalan.paliLight.contains('Expense'), isFalse);
-      expect(RasiPalan.moonEase(8), isFalse);
-      expect(RasiPalan.moonEase(9), isTrue);
-    });
-  });
-
   group('shraddha', () {
-    test('shraddha date for a known passing in 2027 is in the same Tamil month', () {
+    test('should keep the shraddha date in the same Tamil month and tithi', () {
       final death = utcMsIst(2019, 3, 5, 14, 20);
       final t = Tithi.instance;
       final res = shraddhaDate(death, 2027, lat, lon);
@@ -233,11 +242,10 @@ void main() {
       final ms = res!.$1;
       expect(t.monthAt(ms), t.monthAt(death));
       expect(res.$2, isNotEmpty);
-      // The tithi at sunrise on the computed day matches the death tithi.
       expect(t.at(t.sunriseFor(ms, lat, lon))[0], t.at(death)[0]);
     });
 
-    test('next occurrence is in the future and within ~13 months', () {
+    test('should find the next occurrence in the future within ~13 months', () {
       final death = utcMsIst(2019, 3, 5, 14, 20);
       final now = utcMsIst(2026, 12, 27, 10, 0);
       final next = nextOccurrence(death, now, 2026, lat, lon);
@@ -247,7 +255,7 @@ void main() {
       expect(next.$2, greaterThanOrEqualTo(0));
     });
 
-    test('shraddha text carries the month, tithi, date and reason', () {
+    test('should include month, tithi, date and reason in the shraddha text', () {
       final death = utcMsIst(2019, 3, 5, 14, 20);
       final text = shraddhaText(death, 2027, lat, lon);
       expect(text, contains('Shraddha: '));
@@ -256,7 +264,7 @@ void main() {
   });
 
   group('star birthdays', () {
-    test('janma nakshatra day falls in the birth month', () {
+    test('should find the janma nakshatra day in the birth month', () {
       final birth = utcMsIst(1992, 8, 14, 6, 45);
       final t = Tithi.instance;
       final nak = t.nakshatraAt(birth);
@@ -268,7 +276,7 @@ void main() {
   });
 
   group('guidance narrative', () {
-    test('produces today, period and transit sentences with birth data', () {
+    test('should produce gochara, dasha and transit sentences with birth data', () {
       final birth = utcMsIst(1990, 6, 15, 8, 30);
       final t = Tithi.instance;
       final natal = t.moonSignAt(birth);
@@ -286,12 +294,59 @@ void main() {
       expect(g.today, isNotEmpty);
       expect(g.period, isNotEmpty);
       expect(g.period.first, startsWith('You are in '));
-      expect(g.today.first, contains('tara bala is'));
+      expect(g.today.any((s) => s.contains('tara bala is')), isTrue);
+      expect(g.today.first, startsWith('Gochara is '));
+      expect(g.transits, isNotEmpty);
+    });
+  });
+
+  group('gochara scoring', () {
+    test('should weigh slow grahas and return explainable factors', () {
+      final ms = utcMsIst(2026, 12, 27, 12, 0);
+      final g = GocharaReading.forRasi(1, ms);
+      expect(g.rasi, 1);
+      expect(g.factors.length, 9);
+      final sat = g.factors.firstWhere((f) => f.planet == 6);
+      // Saturn in Meenam (11) is the 11th from Rishabam (1): favourable.
+      expect(sat.house, 11);
+      expect(sat.favourable, isTrue);
+      expect(sat.weight, 3.0);
+      expect(g.positives.first.weight, greaterThanOrEqualTo(g.positives.last.weight));
+      // Score is consistent with the weighted good ratio.
+      final good = g.factors.where((f) => f.favourable).fold<double>(0, (a, f) => a + f.weight);
+      final total = g.factors.fold<double>(0, (a, f) => a + f.weight);
+      expect(g.ratio, closeTo(good / total, 1e-9));
+    });
+
+    test('should give the same reading for the same inputs and different for another rasi', () {
+      final ms = utcMsIst(2026, 12, 27, 12, 0);
+      final a = GocharaReading.forRasi(3, ms);
+      final b = GocharaReading.forRasi(3, ms);
+      expect(a.stars, b.stars);
+      expect(a.summary, b.summary);
+      final c = GocharaReading.forRasi(9, ms);
+      expect(c.factors.map((f) => f.house).toList() == a.factors.map((f) => f.house).toList(), isFalse);
+    });
+  });
+
+  group('birth chart extras', () {
+    test('should detect Kuja dosha from Lagna or Chandra and compute navamsa', () {
+      final ms = utcMsIst(1990, 8, 15, 10, 30);
+      final chart = BirthChart.compute(birthMs: ms, lat: 9.9252, lon: 78.1198, place: 'Madurai');
+      // Mars in Mesham is the 7th from Thulaam Lagna and the 12th from Rishabam Moon.
+      expect(chart.planets[2].house, 7);
+      expect(chart.manglikFromLagna(), isTrue);
+      expect(chart.manglikFromMoon(), isTrue);
+      expect(chart.planets[1].name, 'Chandran');
+      expect(chart.tithiName, startsWith('Krsna'));
+      expect(chart.rasiChart()[chart.lagna.sign], contains('Lagna'));
+      expect(chart.houseOccupants(7), contains('Sevvai'));
+      expect(chart.houseOccupants(1), isEmpty);
     });
   });
 
   group('observances & parsing', () {
-    test('observance JSON round-trips', () {
+    test('should round-trip observance JSON', () {
       const o = Observance(
         id: 'x',
         name: 'Pradosham',
@@ -311,7 +366,7 @@ void main() {
       expect(back.matches(14), isFalse);
     });
 
-    test('date and time parsing follows the original formats', () {
+    test('should parse dates and times like the original formats', () {
       expect(parseDate('27-12-2026'), (27, 12, 2026));
       expect(parseDate('2026-12-27'), (27, 12, 2026));
       expect(parseDate('bad'), isNull);
@@ -327,9 +382,12 @@ void main() {
       expect(ordinal(12), '12th');
       expect(ordinal(8), '8th');
       expect(shortLabel(16), 'Krsna Pratipada');
+      expect(tithiName(15), 'Pournami');
+      expect(tithiName(30), 'Amavasya');
+      expect(tithiName(20), 'Panchami');
     });
 
-    test('next observance search finds a match within 46 days', () {
+    test('should find the next observance within 46 days', () {
       const obs = [
         Observance(
           id: 'p',
@@ -346,13 +404,9 @@ void main() {
       expect(next.$3, inInclusiveRange(0, 45));
     });
 
-    test('chandra day start is IST midnight', () {
+    test('should use IST midnight as the chandra day start', () {
       final ms = utcMsIst(2026, 12, 27, 10, 0);
       expect(ChandraAlerts.dayStart(ms), utcMsIst(2026, 12, 27, 0, 0));
     });
   });
 }
-
-/// Epoch ms for an IST wall-clock time.
-int utcMsIst(int y, int m, int d, int hh, int mm) =>
-    DateTime.utc(y, m, d, hh, mm).millisecondsSinceEpoch - istOffsetMs;

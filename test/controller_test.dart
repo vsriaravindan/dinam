@@ -43,8 +43,10 @@ void main() {
     expect(state['natalMoon'], -1);
     // The prefs file was written too.
     expect(jsonDecode(store.data!)['locName'], 'Dindigul');
-    // 415 places loaded from the shipped list.
-    expect(c.places.length, 415);
+    // 6,500+ Indian places loaded from the shipped GeoNames-based list.
+    expect(c.places.length, greaterThan(6000));
+    expect(c.placeStates.length, c.places.length);
+    expect(c.placeStates.any((s) => s == 'Tamil Nadu'), isTrue);
     expect(c.places.any((p) => p.$1 == 'Dindigul'), isTrue);
   });
 

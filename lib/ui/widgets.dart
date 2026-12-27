@@ -25,10 +25,11 @@ void showToast(BuildContext context, String message) {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
-                color: const Color(0xE6202020),
-                borderRadius: BorderRadius.circular(20),
+                color: const Color(0xF2141A33),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: const Color(0x33FFFFFF)),
               ),
-              child: Text(message, style: sansStyle(13.5, color: Colors.white)),
+              child: Text(message, style: sansStyle(13.5, color: const Color(0xFFFBF3E3), weight: FontWeight.w500)),
             ),
           ),
         ),
@@ -173,8 +174,8 @@ class TagPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(top: 14),
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(3)),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
         child: Text(text, style: monoStyle(9.5, weight: FontWeight.bold, em: 0.05, color: fg, height: 1.2)),
       );
 }
@@ -198,7 +199,7 @@ class SmallButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
           color: palette.paperDeep,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(color: palette.line, width: 1),
         ),
         // A Row with mainAxisSize.min keeps the button as wide as its label
@@ -242,7 +243,7 @@ class SheetButton extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: filled ? palette.ink : palette.paperDeep,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(24),
           border: filled ? null : Border.all(color: palette.lineStrong, width: 1),
         ),
         child: Text(label, style: mediumStyle(14, color: filled ? palette.paper : palette.ink)),
@@ -300,11 +301,11 @@ class DinamTextField extends StatelessWidget {
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: p.lineStrong, width: 1),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: p.line, width: 1),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(14),
             borderSide: BorderSide(color: p.gold, width: 1.5),
           ),
           suffixIcon: suffixIcon == null
@@ -321,8 +322,8 @@ class DinamTextField extends StatelessWidget {
 }
 
 Widget formLabel(Palette p, String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(2, 4, 0, 5),
-      child: Text(text.toUpperCase(), style: monoStyle(9.5, em: 0.1, color: p.inkSoft, height: 1.2)),
+      padding: const EdgeInsets.fromLTRB(2, 6, 0, 6),
+      child: Text(text, style: labelStyle(12.5, color: p.inkSoft, strong: true)),
     );
 
 class DinamDropdown extends StatelessWidget {
@@ -394,19 +395,19 @@ class FormCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: palette.cardBg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(26),
         border: Border.all(color: palette.line, width: 1),
       ),
-      padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            title.toUpperCase(),
-            style: monoStyle(10.5, weight: FontWeight.bold, em: 0.14, color: palette.inkSoft, height: 1.2),
+            title,
+            style: displayStyle(27, color: palette.ink, height: 1.05),
           ),
-          Container(height: 1, margin: const EdgeInsets.only(top: 10), color: palette.line),
+          Container(height: 1, margin: const EdgeInsets.only(top: 12), color: palette.line),
           Padding(
             padding: const EdgeInsets.only(top: 14),
             child: Column(
@@ -520,6 +521,7 @@ class PlaceFieldState extends State<PlaceField> {
   late String _chosen;
   String _query = '';
   List<(String, double, double)> _hits = const [];
+  List<String> _hitStates = const [];
 
   @override
   void initState() {
@@ -542,14 +544,39 @@ class PlaceFieldState extends State<PlaceField> {
     final query = q.trim().toLowerCase();
     if (query.isEmpty) {
       _hits = const [];
+      _hitStates = const [];
       return;
     }
     final all = widget.controller.places;
-    var list = all.where((e) => e.$1.toLowerCase().startsWith(query)).toList();
-    if (list.isEmpty) {
-      list = all.where((e) => e.$1.toLowerCase().contains(query)).toList();
+    final states = widget.controller.placeStates;
+    String st(int i) => i < states.length ? states[i] : '';
+    var idx = <int>[];
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].$1.toLowerCase().startsWith(query)) idx.add(i);
     }
-    _hits = list.take(40).toList();
+    if (idx.isEmpty) {
+      for (var i = 0; i < all.length; i++) {
+        final hay = '${all[i].$1} ${st(i)}'.toLowerCase();
+        if (hay.contains(query)) idx.add(i);
+      }
+    }
+    // Exact match first, then shorter names, then alphabetical — so "Chen"
+    // shows Chennai before long village names.
+    idx.sort((a, b) {
+      final an = all[a].$1.toLowerCase();
+      final bn = all[b].$1.toLowerCase();
+      final ae = an == query ? 0 : 1;
+      final be = bn == query ? 0 : 1;
+      if (ae != be) return ae - be;
+      final al = an.startsWith(query) ? 0 : 1;
+      final bl = bn.startsWith(query) ? 0 : 1;
+      if (al != bl) return al - bl;
+      final c = an.length.compareTo(bn.length);
+      return c != 0 ? c : an.compareTo(bn);
+    });
+    final take = idx.take(40).toList();
+    _hits = [for (final i in take) all[i]];
+    _hitStates = [for (final i in take) st(i)];
   }
 
   String name() => _chosen.trim().isEmpty ? 'Custom' : _chosen;
@@ -562,13 +589,19 @@ class PlaceFieldState extends State<PlaceField> {
     final children = <Widget>[
       formLabel(p, 'Chosen place'),
       Padding(
-        padding: const EdgeInsets.fromLTRB(2, 2, 0, 6),
-        child: Text(_chosen, style: monoStyle(12, weight: FontWeight.bold, color: p.gold)),
+        padding: const EdgeInsets.fromLTRB(2, 2, 0, 8),
+        child: Row(
+          children: [
+            Icon(Icons.place_rounded, size: 16, color: p.gold),
+            const SizedBox(width: 5),
+            Expanded(child: Text(_chosen, style: labelStyle(13.5, color: p.goldDeep, strong: true))),
+          ],
+        ),
       ),
       formLabel(p, 'Search'),
       DinamTextField(
         controller: _search,
-        hint: 'Search a town or city',
+        hint: 'Search a town, city or district',
       ),
       if (_query.isNotEmpty)
         Container(
@@ -601,11 +634,18 @@ class PlaceFieldState extends State<PlaceField> {
                             _search.text = hit.$1;
                             _query = '';
                             _hits = const [];
+                            _hitStates = const [];
                           });
                         },
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
-                          child: Text(hit.$1, style: sansStyle(14, color: p.ink)),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                          child: Row(
+                            children: [
+                              Expanded(child: Text(hit.$1, style: sansStyle(14.5, color: p.ink, weight: FontWeight.w500))),
+                              if (i < _hitStates.length && _hitStates[i].isNotEmpty)
+                                Text(_hitStates[i], style: sansStyle(11.5, color: p.inkSoft)),
+                            ],
+                          ),
                         ),
                       );
                     },

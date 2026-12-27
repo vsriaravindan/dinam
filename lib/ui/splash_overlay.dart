@@ -55,7 +55,7 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     final p = widget.palette;
-    final bg = p.dark ? Colors.black : const Color(0xFFFAFAFA);
+    const bg = Color(0xFF10152B);
     return Positioned.fill(
       child: AnimatedBuilder(
         animation: _c,
@@ -65,7 +65,6 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
           final arc = _seg(t, 120, 320, const Cubic(0.4, 0.0, 0.2, 1.0));
           final wordAlpha = _seg(t, 280, 200, const Cubic(0.0, 0.0, 0.2, 1.0));
           final wordSlide = _seg(t, 280, 240, const Cubic(0.22, 1.0, 0.36, 1.0));
-          final wordLs = _seg(t, 280, 240, const Cubic(0.22, 1.0, 0.36, 1.0));
           final creditAlpha = _seg(t, 440, 240, const Cubic(0.0, 0.0, 0.2, 1.0));
           final creditLs = _seg(t, 440, 360, const Cubic(0.22, 1.0, 0.36, 1.0));
           final fade = _seg(t, 900, 220, const Cubic(0.4, 0.0, 1.0, 1.0));
@@ -89,10 +88,10 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
                         height: markSize,
                         child: CustomPaint(
                           painter: _MarkPainter(
-                            dark: p.dark,
-                            ink: p.ink,
-                            gold: p.gold,
-                            goldDeep: p.goldDeep,
+                            dark: true,
+                            ink: p.onNight,
+                            gold: p.saffron,
+                            goldDeep: p.gold,
                             binduScale: bindu,
                             arcFraction: arc,
                           ),
@@ -106,16 +105,21 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
                           opacity: wordAlpha,
                           child: Transform.translate(
                             offset: Offset(0, 6 * (1 - wordSlide)),
-                            child: Text(
-                              'DINAM',
-                              textAlign: TextAlign.center,
-                              style: monoStyle(
-                                14,
-                                weight: FontWeight.bold,
-                                em: 0.4 - 0.1 * wordLs,
-                                color: p.ink,
-                                height: 1.15,
-                              ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'Dinam',
+                                  textAlign: TextAlign.center,
+                                  style: displayStyle(50, color: p.onNight, height: 1.0),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'தினம் · 2.0',
+                                  textAlign: TextAlign.center,
+                                  style: tamilStyle(14, color: p.saffron, weight: FontWeight.w600),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -127,12 +131,13 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
                         child: Opacity(
                           opacity: creditAlpha,
                           child: Text(
-                            'CRAFTED BY VISAKAN',
+                            'ORIGINAL DINAM BY VISAKAN · REBUILT OFFLINE',
                             textAlign: TextAlign.center,
-                            style: monoStyle(
-                              9,
-                              em: 0.28 - 0.1 * creditLs,
-                              color: p.dark ? const Color(0xFF9C978C) : const Color(0xFF6B6B6B),
+                            style: sansStyle(
+                              10,
+                              weight: FontWeight.w600,
+                              em: 0.16 - 0.06 * creditLs,
+                              color: p.nightSoft,
                               height: 1.2,
                             ),
                           ),

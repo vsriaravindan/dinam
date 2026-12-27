@@ -1,18 +1,19 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../core/astro.dart';
+import '../core/dasha.dart';
 import '../core/dinam_controller.dart';
+import '../core/festivals.dart';
 import '../core/formats.dart';
-import '../core/models.dart';
-import '../core/rasi_palan.dart';
+import '../core/jyotisha.dart';
+import '../core/names.dart';
+import '../core/panchangam.dart';
 import '../core/tithi.dart';
 import 'dialogs_extra.dart';
-import 'glyphs.dart';
+import 'display.dart';
+import 'kit.dart';
 import 'palette.dart';
 import 'panchangam_sheet.dart';
-import 'widgets.dart';
 
 class TodayTab extends StatelessWidget {
   const TodayTab({super.key, required this.controller});
@@ -20,643 +21,732 @@ class TodayTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final c = controller;
+    final t = Tithi.instance;
+    final nowMs = c.nowMs;
+    final local = Tithi.local(nowMs);
+    final sunrise = t.sunriseFor(nowMs, c.lat, c.lon);
+    final sunset = t.sunsetFor(nowMs, c.lat, c.lon);
+    final basisMs = c.basisMoment(nowMs);
+    final basisIsSunset = c.prefs.tithiBasis != 'sunrise';
+    final th = t.at(basisMs);
+    final n = th[0];
+    final nak = t.nakshatraAt(basisMs);
+    final yoga = t.yogaAt(basisMs);
+    final karana = t.karanaAt(basisMs);
+    final md = Festivals.instance.monthAndDay(sunrise, c.lat, c.lon);
+    final marks = Festivals.instance.forDay(nowMs, c.lat, c.lon, sunset);
+    final phase = t.moonPhaseAt(basisMs);
+    final weekday = local.weekday % 7;
+
+    final name = c.hasBirth ? c.prefs.birthName : '';
+    final themeLabel = c.prefs.themeMode == 'system'
+        ? 'AUTO'
+        : (c.prefs.themeMode == 'light' ? 'LIGHT' : 'DARK');
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _Header(controller: controller),
-        _WeekStrip(controller: controller),
-        _PanchangamSection(controller: controller),
-        _ForYouSection(controller: controller),
-      ],
-    );
-  }
-}
-
-// ------------------------------------------------------------------ header
-class _Header extends StatelessWidget {
-  const _Header({required this.controller});
-  final DinamController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    final c = controller;
-    final t = Tithi.instance;
-    final now = c.nowMs;
-    final moment = c.basisMoment(now);
-    final tonight = t.at(moment)[0];
-    final month = Tithi.months[t.monthAt(now)];
-    final obs = c.prefs.observances.where((o) => o.enabled && o.matches(tonight)).toList();
-    final paksha = tonight <= 15 ? 'SUKLA - VALARPIRAI' : 'KRSNA - THEIPIRAI';
-    final tname = t.bareName(tonight);
-    final nak = Tithi.nakshatras[t.nakshatraAt(moment)];
-    final mday = ((moment - t.monthStartFor(moment)) ~/ 86400000) + 1;
-    final mode = c.prefs.themeMode;
-    final modeLabel = mode == 'light' ? 'LIGHT' : (mode == 'dark' ? 'DARK' : 'AUTO');
-    final basis = c.prefs.tithiBasis;
-
-    final parts = paksha.split(' - ');
-    return Container(
-      padding: const EdgeInsets.fromLTRB(4, 10, 4, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
+        // ------------------------------------------------------------ header
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 0, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 9,
-                height: 9,
-                margin: const EdgeInsets.only(right: 8),
-                decoration: BoxDecoration(color: p.gold, borderRadius: BorderRadius.circular(1)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name.isEmpty ? 'Vanakkam' : 'Vanakkam, $name',
+                      style: displayStyle(31, color: p.ink, height: 1.0),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${weekdayEnglishSunFirst[weekday]}, ${local.day} ${gregMonths[local.month - 1]} ${local.year}',
+                      style: sansStyle(12.5, color: p.inkSoft, weight: FontWeight.w500),
+                    ),
+                  ],
+                ),
               ),
-              Text('DINAM', style: monoStyle(11, weight: FontWeight.bold, em: 0.12, color: p.ink)),
-              const Spacer(),
               GestureDetector(
                 key: const ValueKey('theme_toggle'),
                 behavior: HitTestBehavior.opaque,
                 onTap: c.cycleTheme,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: p.paperDeep,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: p.line, width: 1),
+                    color: p.cardBg,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: p.line),
                   ),
-                  child: Text(modeLabel, style: monoStyle(9.5, weight: FontWeight.bold, em: 0.1, color: p.inkSoft)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        c.prefs.themeMode == 'dark'
+                            ? Icons.dark_mode_rounded
+                            : (c.prefs.themeMode == 'light' ? Icons.light_mode_rounded : Icons.brightness_auto_rounded),
+                        size: 15,
+                        color: p.goldDeep,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(themeLabel, style: labelStyle(11, color: p.inkSoft, strong: true)),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.only(top: 26, bottom: 6),
-            child: Text('TONIGHT', style: monoStyle(10, em: 0.06, color: p.inkSoft)),
-          ),
-          Row(
-            children: [
-              for (var i = 0; i < parts.length; i++) ...[
-                if (i > 0)
-                  Container(
-                    width: 13,
-                    height: 1,
-                    margin: const EdgeInsets.symmetric(horizontal: 9),
-                    color: p.patina,
-                  ),
-                Flexible(
-                  child: Text(
-                    parts[i],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: monoStyle(11, weight: FontWeight.bold, em: 0.06, color: p.patina, height: 1.15),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 2, 8, 6),
-                  child: Text(
-                    tname,
-                    key: const ValueKey('tonight_tithi'),
-                    style: displayStyle(40, color: p.ink, height: 1.05),
-                  ),
-                ),
-              ),
-              GestureDetector(
-                key: const ValueKey('panchangam_seal'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => showPanchangamSheet(context, c, now),
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: GlyphIcon(GlyphKind.panchangamSeal, color: p.goldDeep, size: 38),
-                ),
-              ),
-            ],
-          ),
-          Text('$month $mday  -  $nak', style: sansStyle(12.5, color: p.inkSoft)),
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    'TITHI AND NAKSHATRA AT',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: monoStyle(9.5, em: 0.08, color: p.inkSoft),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                GestureDetector(
-                  key: const ValueKey('basis_toggle'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: c.toggleBasis,
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(9, 4, 7, 4),
-                    decoration: BoxDecoration(
-                      color: p.goldPale,
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: p.goldEdge, width: 1),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(basis.toUpperCase(),
-                            style: monoStyle(9.5, weight: FontWeight.bold, em: 0.06, color: p.ink, height: 1.15)),
-                        const SizedBox(width: 3),
-                        GlyphIcon(GlyphKind.chevron, color: p.inkSoft, size: 11),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(height: 1, margin: const EdgeInsets.only(top: 18), color: p.line),
-          if (obs.isEmpty) _nextObservanceTag(c, p) else _vrathamTag(obs, p),
-        ],
-      ),
-    );
-  }
-
-  Widget _vrathamTag(List<Observance> obs, Palette p) => Align(
-        alignment: Alignment.centerLeft,
-        child: TagPill(
-          'VRATHAM TODAY  -  ${obs.map((o) => o.name).join(', ')}',
-          bg: p.gold,
-          fg: p.onGold,
         ),
-      );
 
-  Widget _nextObservanceTag(DinamController c, Palette p) {
-    final next = nextObservance(c.prefs.observances, c.nowMs, c.lat, c.lon);
-    if (next == null) return const SizedBox.shrink();
-    final (name, ms, days) = next;
-    final w = days == 0 ? 'tonight' : (days == 1 ? 'tomorrow' : 'in $days days');
-    final d = dateDMon(ms);
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: TagPill('NEXT  -  $name  -  $w ($d)', bg: p.patinaPale, fg: p.patina),
-    );
-  }
-}
-
-// --------------------------------------------------------------- week strip
-class _WeekStrip extends StatefulWidget {
-  const _WeekStrip({required this.controller});
-  final DinamController controller;
-
-  @override
-  State<_WeekStrip> createState() => _WeekStripState();
-}
-
-class _WeekStripState extends State<_WeekStrip> {
-  final ScrollController _scroll = ScrollController();
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      widget.controller.moonSweepDone = true;
-    });
-  }
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    final c = widget.controller;
-    final t = Tithi.instance;
-    final obs = c.prefs.observances.where((o) => o.enabled && o.tithis.isNotEmpty).toList();
-    final now = c.nowMs;
-
-    int tithiOf(int ms) => t.at(c.basisMoment(ms))[0];
-    int boundary(int dir) {
-      for (var i = 0; i < 40; i++) {
-        final th = tithiOf(now + dir * i * 86400000);
-        if (th == 15 || th == 30) return i;
-      }
-      return 15;
-    }
-
-    final back = boundary(-1);
-    final forward = boundary(1);
-    final count = back + forward + 1;
-    final firstMs = now - back * 86400000;
-    const gap = 6.0;
-    final screenW = MediaQuery.sizeOf(context).width;
-    final cellW = ((screenW - 32) / 7) - gap;
-    final animate = !c.moonSweepDone;
-
-    final cells = <Widget>[];
-    for (var i = 0; i < count; i++) {
-      final ms = firstMs + i * 86400000;
-      final th = tithiOf(ms);
-      final hasObs = obs.any((o) => o.matches(th));
-      final isToday = i == back;
-      final phase = c.moonPhaseAt(Tithi.noonFor(ms));
-      final dayMs = c.basisMoment(Tithi.noonFor(ms));
-      final tamilDay = ((dayMs - t.monthStartFor(dayMs)) ~/ 86400000) + 1;
-      final englishDay = Tithi.local(ms).day;
-      final letter = const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][Tithi.local(ms).weekday - 1];
-      cells.add(
-        Container(
-          width: cellW,
-          margin: const EdgeInsets.only(right: gap),
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          decoration: BoxDecoration(
-            color: th <= 15 ? p.goldPale : p.indigoPale,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isToday ? p.goldDeep : Colors.transparent,
-              width: isToday ? 2 : 1,
-            ),
-          ),
+        // -------------------------------------------------------------- hero
+        NightPanel(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                height: 13,
-                child: Center(
-                  child: Text(letter, style: monoStyle(9, em: 0.05, color: p.inkSoft, height: 1.0)),
-                ),
-              ),
-              SizedBox(
-                height: 18,
-                child: Center(
-                  child: Text('${th <= 15 ? th : th - 15}',
-                      style: monoStyle(12, weight: FontWeight.bold, color: p.ink, height: 1.0)),
-                ),
-              ),
-              const SizedBox(height: 3),
-              MoonGlyph(
-                litFraction: phase.$1,
-                waning: phase.$2,
-                unlitColor: p.dark ? p.paper : p.inkSoft,
-                litColor: p.dark ? p.inkSoft : p.paper,
-                ringColor: p.inkSoft,
-                size: 26,
-                delayMs: animate ? math.min(i, 7) * 20 : 0,
-              ),
-              const SizedBox(height: 3),
-              SizedBox(
-                height: 13,
-                child: Center(
-                  child: Text('$tamilDay/$englishDay',
-                      style: monoStyle(9, em: 0.02, color: p.inkSoft, height: 1.0)),
-                ),
-              ),
-              const SizedBox(height: 5),
-              Container(
-                width: hasObs ? 18 : 6,
-                height: 3,
-                decoration: BoxDecoration(
-                  color: hasObs ? p.goldDeep : p.line,
-                  borderRadius: BorderRadius.circular(1.5),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
-      final target = ((cellW + gap) * back) - (gap * 2);
-      final max = _scroll.position.maxScrollExtent;
-      _scroll.jumpTo(target.clamp(0.0, max));
-    });
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 10, 0, 6),
-          child: Text(
-            'TITHI BY DAY  -  AT ${c.prefs.tithiBasis.toUpperCase()}  -  SWIPE',
-            style: monoStyle(9.5, em: 0.1, color: p.inkSoft),
-          ),
-        ),
-        SingleChildScrollView(
-          key: const ValueKey('week_strip'),
-          controller: _scroll,
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          child: Row(children: cells),
-        ),
-      ],
-    );
-  }
-}
-
-// ------------------------------------------------------- panchangam section
-class _PanchangamSection extends StatelessWidget {
-  const _PanchangamSection({required this.controller});
-  final DinamController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    final c = controller;
-    final t = Tithi.instance;
-    final now = c.nowMs;
-    final d = Tithi.local(now);
-    final noon = Tithi.utcMs(d.year, d.month, d.day, 12, 0) - istOffsetMs;
-    final se = t.solar(noon, c.lat, c.lon);
-    final dayStart = Tithi.utcMs(d.year, d.month, d.day, 0, 0) - istOffsetMs;
-    final sunrise = dayStart + (se[0] * 60000).truncate();
-    final basis = c.basisMoment(now);
-    final ti = t.at(basis);
-    final tithi = ti[0];
-    final nak = Tithi.nakshatras[t.nakshatraAt(basis)];
-    final yoga = yogaNames[t.yogaAt(basis)];
-    final half = ((basis ~/ 60000) - ti[1]) / math.max(ti[2] - ti[1], 1) >= 0.5;
-    final karana = karanaName(tithi, half);
-    final vara = weekdayLong[c.now.weekday - 1];
-    final seg = (se[1] - se[0]) / 8.0;
-    final rIdx = PanchangamRahu.index(javaWeekday(c.now));
-    final rStart = se[0] + ((rIdx - 1) * seg);
-    final rEnd = rStart + seg;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SectionTitle('PANCHANGAM', accent: p.gold, palette: p),
-        CardBox(
-          border: p.goldEdge,
-          palette: p,
-          children: [
-            Text('$vara  -  ${Tithi.months[t.monthAt(sunrise)]}', style: displayStyle(17, color: p.ink)),
-            const SizedBox(height: 2),
-            _line(p, 'Tithi', t.label(tithi)),
-            _line(p, 'Nakshatra', nak),
-            _line(p, 'Yoga', yoga),
-            _line(p, 'Karana', karana),
-            _line(p, 'Sunrise', fmtClock(se[0])),
-            _line(p, 'Sunset', fmtClock(se[1])),
-            _line(p, 'Rahu kalam', '${fmtClock(rStart)} - ${fmtClock(rEnd)}'),
-            Padding(
-              padding: const EdgeInsets.only(top: 6, bottom: 2),
-              child: Row(
+              Row(
                 children: [
                   Expanded(
-                    flex: 4,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 1, right: 8),
-                      child: Text('LOCATION', style: monoStyle(9.5, em: 0.1, color: p.inkSoft, height: 1.2)),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 6,
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(c.prefs.locName, style: sansStyle(13.5, color: p.ink, height: 1.2)),
+                        Text(
+                          '${weekdayTamil[weekday]} · ${tamilMonthsTamil[md.$1]} ${md.$2}',
+                          style: tamilStyle(13, color: p.nightSoft),
                         ),
-                        GestureDetector(
-                          key: const ValueKey('change_location'),
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => showLocationDialog(context, c),
-                          child: Container(
-                            height: 32,
-                            margin: const EdgeInsets.only(left: 8),
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: p.paperDeep,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: p.lineStrong, width: 1),
-                            ),
-                            child: Text('Change', style: mediumStyle(12, color: p.ink)),
-                          ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${pakshaName(n)} · ${pakshaEnglish(n)}',
+                          style: sansStyle(12.5, color: p.nightSoft, weight: FontWeight.w500),
                         ),
                       ],
+                    ),
+                  ),
+                  GestureDetector(
+                    key: const ValueKey('basis_toggle'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: c.toggleBasis,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: p.onNight.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: p.onNight.withValues(alpha: 0.24)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.schedule_rounded, size: 14, color: p.onNight),
+                          const SizedBox(width: 5),
+                          Text(
+                            'At ${basisIsSunset ? 'sunset' : 'sunrise'}',
+                            style: sansStyle(12, color: p.onNight, weight: FontWeight.w600),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(Icons.expand_more_rounded, size: 16, color: p.onNight),
+                        ],
+                      ),
                     ),
                   ),
                 ],
               ),
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            t.bareName(n),
+                            maxLines: 1,
+                            style: displayStyle(56, color: p.onNight, height: 0.98),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          t.scriptName(n),
+                          style: tamilStyle(22, color: p.saffron, weight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                  MoonDisc(illumination: phase.$1, waning: phase.$2, size: 96, shadow: const Color(0xFF29345C)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '${tamilMonths[md.$1]} ${md.$2}  ·  ${nakshatraNames[nak]}  ·  ${nakshatraScript(nak)}',
+                style: sansStyle(13.5, color: p.onNight, weight: FontWeight.w500),
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(
+                  value: t.tithiProgressAt(basisMs),
+                  minHeight: 5,
+                  backgroundColor: p.onNight.withValues(alpha: 0.14),
+                  valueColor: AlwaysStoppedAnimation(p.saffron),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Since ${hm(th[1])}',
+                      style: sansStyle(11.5, color: p.nightSoft),
+                    ),
+                  ),
+                  Text(
+                    'Next tithi ${hm(th[2])}',
+                    style: sansStyle(11.5, color: p.nightSoft),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              if (marks.isNotEmpty) ...[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final m in marks.take(3))
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: p.onNight.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(festivalIcon(m.id), size: 13, color: p.saffron),
+                            const SizedBox(width: 5),
+                            Text(m.name, style: sansStyle(11.5, color: p.onNight, weight: FontWeight.w600)),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+              ],
+              Align(
+                alignment: Alignment.centerRight,
+                child: GestureDetector(
+                  key: const ValueKey('panchangam_seal'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => showPanchangamSheet(context, c),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                    decoration: BoxDecoration(color: p.onNight, borderRadius: BorderRadius.circular(22)),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text('Full panchangam', maxLines: 1, overflow: TextOverflow.ellipsis, style: sansStyle(12.5, color: p.night, weight: FontWeight.w700)),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(Icons.arrow_forward_rounded, size: 15, color: p.night),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // --------------------------------------------------------- week strip
+        SizedBox(
+          height: 104,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            itemCount: 7,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, i) {
+              final dayMs = nowMs + (i - 3) * 86400000;
+              final d = Tithi.local(dayMs);
+              final wd = d.weekday % 7;
+              final isToday = i == 3;
+              final daySunset = t.sunsetFor(dayMs, c.lat, c.lon);
+              final tn = t.tithiAt(daySunset);
+              final dphase = t.moonPhaseAt(daySunset);
+              return GestureDetector(
+                key: ValueKey('week_day_${i - 3}'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => showPanchangamSheet(context, c, dayMs: dayMs),
+                child: Container(
+                  width: 58,
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  decoration: BoxDecoration(
+                    color: isToday ? p.night : p.cardBg,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: isToday ? p.night : p.line),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        weekdayShortSunFirst[wd],
+                        style: labelStyle(10.5, color: isToday ? p.nightSoft : p.inkSoft, strong: true),
+                      ),
+                      Text(
+                        '${d.day}',
+                        style: displayStyle(23, color: isToday ? p.onNight : p.ink, height: 1.0),
+                      ),
+                      MoonDisc(
+                        illumination: dphase.$1,
+                        waning: dphase.$2,
+                        size: 22,
+                        glow: false,
+                        shadow: isToday ? const Color(0xFF2B3660) : p.paperDeep,
+                      ),
+                      Text(
+                        '${pakshaLetter(tn)}${(tn - 1) % 15 + 1}',
+                        style: sansStyle(10, color: isToday ? p.onNight : p.inkSoft, weight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // --------------------------------------------------------- panchangam
+        SurfaceCard(
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('Panchangam', style: displayStyle(23, color: p.ink, height: 1.05)),
+                  ),
+                  GestureDetector(
+                    key: const ValueKey('change_location'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => showLocationDialog(context, c),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: p.paperDeep,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: p.line),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.place_rounded, size: 15, color: p.goldDeep),
+                          const SizedBox(width: 4),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 118),
+                            child: Text(
+                              c.prefs.locName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: labelStyle(12, color: p.ink, strong: true),
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(Icons.expand_more_rounded, size: 15, color: p.inkSoft),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              LedgerRow(label: 'Tithi', value: t.label(n), sub: '${t.scriptName(n)} · ${pakshaEnglish(n)}'),
+              LedgerRow(label: 'Nakshatra', value: nakshatraNames[nak], sub: '${nakshatraScript(nak)} · pada ${t.nakshatraPadaAt(basisMs)}'),
+              LedgerRow(label: 'Yoga', value: yogaNames[yoga]),
+              LedgerRow(label: 'Karana', value: karanaNameOf(karana)),
+              LedgerRow(label: 'Sunrise', value: hm(sunrise), icon: Icons.wb_twilight_rounded),
+              LedgerRow(label: 'Sunset', value: hm(sunset), icon: Icons.nights_stay_rounded),
+              const SizedBox(height: 6),
+              _KalamStrip(palette: p, dayMs: nowMs, sunrise: sunrise, sunset: sunset),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // ------------------------------------------------------------- for you
+        if (c.hasBirth) _ForYou(controller: c, p: p) else _AddBirthCard(controller: c, p: p),
+        const SizedBox(height: 14),
+
+        // ------------------------------------------------------- quick actions
+        Row(
+          children: [
+            Expanded(
+              child: _QuickTile(
+                key: const ValueKey('quick_muhurta'),
+                icon: Icons.wb_sunny_rounded,
+                tone: 'gold',
+                title: 'Muhurta',
+                subtitle: 'Good times',
+                onTap: () => c.openOverlay('muhurta'),
+              ),
             ),
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                'Tithi, nakshatra, yoga and karana at ${c.prefs.tithiBasis} - as a panchangam reads them.',
-                style: sansStyle(11, color: p.inkSoft, height: 1.25),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _QuickTile(
+                key: const ValueKey('quick_rasi'),
+                icon: Icons.auto_awesome_rounded,
+                tone: 'indigo',
+                title: 'Rasi phala',
+                subtitle: 'All 12 rasis',
+                onTap: () => c.openRasi(),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _QuickTile(
+                key: const ValueKey('quick_shraddham'),
+                icon: Icons.local_florist_rounded,
+                tone: 'teal',
+                title: 'Shraddham',
+                subtitle: 'Dates',
+                onTap: () => c.openOverlay('shraddham'),
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 14),
+
+        // ----------------------------------------------------- next observance
+        _NextObservance(controller: c, p: p),
+
+        InfoNote(
+          'Offline and private: every value is computed on this phone from Swiss Ephemeris sidereal longitudes. The app has no INTERNET permission.',
+          margin: const EdgeInsets.fromLTRB(4, 6, 4, 8),
         ),
       ],
     );
   }
-
-  Widget _line(Palette p, String k, String v) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(
-          children: [
-            Expanded(
-              flex: 4,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 1, right: 8),
-                child: Text(k.toUpperCase(), style: monoStyle(9.5, em: 0.1, color: p.inkSoft, height: 1.2)),
-              ),
-            ),
-            Expanded(
-              flex: 6,
-              child: Text(v, style: sansStyle(13.5, color: p.ink, height: 1.25)),
-            ),
-          ],
-        ),
-      );
 }
 
-/// Rahu kalam octant by Java weekday (Sunday = 1 … Saturday = 7).
-class PanchangamRahu {
-  static int index(int weekday) {
-    switch (weekday) {
-      case 1:
-        return 8;
-      case 2:
-        return 2;
-      case 3:
-        return 7;
-      case 4:
-        return 5;
-      case 5:
-        return 6;
-      case 6:
-        return 4;
-      default:
-        return 3;
-    }
+class _KalamStrip extends StatelessWidget {
+  const _KalamStrip({required this.palette, required this.dayMs, required this.sunrise, required this.sunset});
+  final Palette palette;
+  final int dayMs;
+  final int sunrise;
+  final int sunset;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final (rk, yk, kk) = Panchangam.instance.kalam(dayMs, sunrise, sunset);
+    Widget tile(String name, Span s, String tone) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            decoration: BoxDecoration(color: p.softFor(tone), borderRadius: BorderRadius.circular(14)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: sansStyle(10.5, color: p.inkSoft, weight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text('${hmShort(s.start)} – ${hmShort(s.end)}', style: sansStyle(11.5, color: p.ink, weight: FontWeight.w700)),
+              ],
+            ),
+          ),
+        );
+    return Row(
+      children: [
+        tile('Rahu kalam', rk, 'bad'),
+        const SizedBox(width: 6),
+        tile('Yamagandam', yk, 'gold'),
+        const SizedBox(width: 6),
+        tile('Kuligai', kk, 'indigo'),
+      ],
+    );
   }
 }
 
-// ------------------------------------------------------------ for you today
-class _ForYouSection extends StatelessWidget {
-  const _ForYouSection({required this.controller});
+class _ForYou extends StatelessWidget {
+  const _ForYou({required this.controller, required this.p});
   final DinamController controller;
+  final Palette p;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    final t = Tithi.instance;
+    final nowMs = c.nowMs;
+    final natal = c.prefs.natalMoon;
+    final natalNak = c.prefs.natalNak;
+    final reading = c.todayReading;
+    final basisMs = c.basisMoment(nowMs);
+    final todayNak = t.nakshatraAt(basisMs);
+    final taraNum = (((todayNak - natalNak) + 27) % 27) + 1;
+    const taraNames = ['Janma', 'Sampat', 'Vipat', 'Kshema', 'Pratyari', 'Sadhaka', 'Vadha', 'Mitra', 'Atimitra'];
+    final tara = taraNames[(taraNum - 1) % 9];
+    final steady = const {'Sampat', 'Kshema', 'Sadhaka', 'Mitra', 'Atimitra'}.contains(tara);
+    final d = c.prefs.birthMs > 0 ? Dasha.instance.current(c.prefs.birthMs, natalNak, nowMs) : null;
+    final eighth = (natal + 7) % 12;
+    final windows = t.transitWindows(eighth, nowMs, 1);
+    final month = t.moonSignAt(basisMs);
+
+    return SurfaceCard(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text('For you today', style: displayStyle(23, color: p.ink, height: 1.05))),
+              Pill('Chandra in ${rasiNames[natal]}', tone: 'teal', dense: true, fontSize: 11),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              StarDots(reading.stars, size: 9, color: p.gold),
+              const SizedBox(width: 8),
+              Text('${reading.stars}/5 · ${reading.headline}', style: sansStyle(12.5, color: p.inkSoft, weight: FontWeight.w600)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(reading.summary, style: sansStyle(14, color: p.ink, height: 1.45)),
+          const SizedBox(height: 10),
+          for (final f in reading.positives.take(2))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.check_circle_rounded, size: 16, color: p.good),
+                  const SizedBox(width: 7),
+                  Expanded(child: Text(f.phrase, style: sansStyle(12.5, color: p.ink, height: 1.35))),
+                ],
+              ),
+            ),
+          for (final f in reading.cautions.take(1))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.error_outline_rounded, size: 16, color: p.bad),
+                  const SizedBox(width: 7),
+                  Expanded(child: Text(f.phrase, style: sansStyle(12.5, color: p.ink, height: 1.35))),
+                ],
+              ),
+            ),
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(color: p.paperDeep, borderRadius: BorderRadius.circular(16)),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Column(
+              children: [
+                LedgerRow(
+                  label: 'Tara bala',
+                  value: tara,
+                  dense: true,
+                  valueColor: steady ? p.good : p.bad,
+                  sub: steady ? 'Steady — good for beginnings' : 'Careful — postpone what can wait',
+                ),
+                LedgerRow(
+                  label: 'Moon now',
+                  value: '${rasiNames[month]} · ${ordinal((((month - natal) + 12) % 12) + 1)} from Chandra',
+                  dense: true,
+                  sub: todayNak == natalNak ? 'Today is your janma star day' : 'Tara counted from ${nakshatraNames[natalNak]}',
+                ),
+                if (d != null)
+                  LedgerRow(
+                    label: 'Dasha',
+                    value: '${d.maha} · ${d.antar}',
+                    dense: true,
+                    sub: 'Until ${dateDMonY(d.antarEnd)} · ${dashaGloss(d.maha)}',
+                  ),
+                if (windows.isNotEmpty)
+                  LedgerRow(
+                    label: 'Ashtamam',
+                    value: () {
+                      final w = windows.first;
+                      final live = nowMs >= w.$1 && nowMs <= w.$2;
+                      return live
+                          ? 'Now, until ${_stamp(w.$2)}'
+                          : 'Next ${_stamp(w.$1)} → ${_stamp(w.$2)}';
+                    }(),
+                    dense: true,
+                    valueColor: p.vermilion,
+                    sub: 'Chandra through the 8th from your rasi',
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: GhostButton(
+                  'Rasi phala',
+                  key: const ValueKey('open_gochara'),
+                  icon: Icons.auto_awesome_rounded,
+                  dense: true,
+                  onTap: () => c.openRasi(rasi: natal),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: GhostButton(
+                  'Jathagam',
+                  key: const ValueKey('open_jathagam'),
+                  icon: Icons.grid_view_rounded,
+                  dense: true,
+                  onTap: () => c.setTab(2),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _stamp(int ms) {
+  final c = Tithi.local(ms);
+  return '${c.day} ${gregMonthsShort[c.month - 1]}, ${two(c.hour)}:${two(c.minute)}';
+}
+
+class _AddBirthCard extends StatelessWidget {
+  const _AddBirthCard({required this.controller, required this.p});
+  final DinamController controller;
+  final Palette p;
+
+  @override
+  Widget build(BuildContext context) {
+    return SurfaceCard(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(color: p.indigoPale, borderRadius: BorderRadius.circular(14)),
+                child: Icon(Icons.brightness_3_rounded, color: p.indigo, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Make it yours', style: displayStyle(22, color: p.ink, height: 1.05)),
+                    const SizedBox(height: 2),
+                    Text('Add birth details for your jathagam, dasha and daily gochara.', style: sansStyle(12.5, color: p.inkSoft, height: 1.35)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          PrimaryButton(
+            'Add birth details',
+            key: const ValueKey('today_add_birth'),
+            icon: Icons.add_rounded,
+            onTap: () => showBirthDialog(context, controller),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickTile extends StatelessWidget {
+  const _QuickTile({super.key, required this.icon, required this.tone, required this.title, required this.subtitle, required this.onTap});
+  final IconData icon;
+  final String tone;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final c = controller;
-    final prefs = c.prefs;
-    final title = SectionTitle('FOR YOU TODAY', accent: p.patina, palette: p);
-    if (prefs.birthMs == 0) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          title,
-          CardBox(
-            border: p.patina,
-            palette: p,
-            children: [HintText('Add your birth details under CHART to see how the day sits against your chart.', palette: p)],
-          ),
-        ],
-      );
-    }
-    final t = Tithi.instance;
-    final now = c.nowMs;
-    final lat = c.lat;
-    final lon = c.lon;
-    final sunset = t.sunsetFor(now, lat, lon);
-    final birthMs = prefs.birthMs;
-    final natalMoon = prefs.natalMoon >= 0 ? prefs.natalMoon : t.moonSignAt(birthMs);
-    final natalNak = prefs.natalNak >= 0 ? prefs.natalNak : t.nakshatraAt(birthMs);
-    final todayMoon = t.moonSignAt(sunset);
-    final todayNak = t.nakshatraAt(sunset);
-    final taraNum = (((todayNak - natalNak) + 27) % 27) + 1;
-    const taraNames = ['Janma', 'Sampat', 'Vipat', 'Kshema', 'Pratyari', 'Sadhaka', 'Vadha', 'Mitra', 'Atimitra'];
-    final tara = taraNames[(taraNum - 1) % 9];
-    final taraGood = const {'Sampat', 'Kshema', 'Sadhaka', 'Mitra', 'Atimitra'}.contains(tara);
-    final relation = ((todayMoon - natalMoon) + 12) % 12;
-    final String moonNote;
-    switch (relation) {
-      case 0:
-        moonNote = 'Janma rasi - your own sign';
-      case 3:
-      case 6:
-      case 10:
-        moonNote = 'favourable from your Chandra';
-      case 7:
-        moonNote = 'Ashtama - 8th from your Chandra';
-      default:
-        moonNote = 'neutral from your Chandra';
-    }
-    const lords = ['Suryan', 'Chandran', 'Sevvai', 'Budhan', 'Guru', 'Sukran', 'Sani'];
-    const directions = ['East', 'North-West', 'South', 'North', 'North-East', 'South-East', 'West'];
-    const numbers = ['1', '2', '9', '5', '3', '6', '8'];
-    const colours = ['red / copper', 'white / cream', 'red / coral', 'green', 'yellow / gold', 'white / silver', 'black / deep blue'];
-    final dow = c.now.weekday % 7; // Sunday = 0
-    final isStarDay = todayNak == natalNak;
-
-    final children = <Widget>[
-      _bullet(p, 'Moon today', '${Tithi.signs[todayMoon]} - $moonNote', relation == 7 ? p.vermilion : p.ink),
-      _bullet(p, 'Tara bala', '$tara${taraGood ? ' - favourable' : ' - take care'}', taraGood ? p.patina : p.vermilion),
-      _bullet(p, 'Nakshatra', Tithi.nakshatras[todayNak], p.ink),
-      _bullet(p, 'Janma star', '${Tithi.nakshatras[natalNak]}${isStarDay ? ' - today is your star day' : ''}', isStarDay ? p.patina : p.ink),
-      _bullet(p, 'Direction', '${directions[dow]} (${lords[dow]})', p.ink),
-      _bullet(p, 'Number', numbers[dow], p.ink),
-      _bullet(p, 'Colour', '${colours[dow]} (${lords[dow]})', p.ink),
-    ];
-
-    if (natalMoon >= 0) {
-      final g = guidanceNarrative(
-        natal: natalMoon,
-        natalNak: natalNak,
-        birthMs: birthMs,
-        nowMs: now,
-        lat: lat,
-        lon: lon,
-        basisMomentMs: c.basisMoment(now),
-      );
-      if (g.today.isNotEmpty || g.period.isNotEmpty || g.transits.isNotEmpty) {
-        children.add(DividerLine(p));
-        final house = (((todayMoon - natalMoon) + 12) % 12) + 1;
-        final word = RasiPalan.instance.publishedWord(Tithi.dayStartOf(now), natalMoon) ??
-            RasiPalan.instance.paliWord(house, t.at(sunset)[0]);
-        children.add(Padding(
-          padding: const EdgeInsets.fromLTRB(0, 2, 0, 8),
-          child: Text(
-            'RASI PHALA  -  ${Tithi.signs[natalMoon].toUpperCase()}  -  ${word.toUpperCase()}',
-            style: monoStyle(9.5, weight: FontWeight.bold, em: 0.1, color: p.patina),
-          ),
-        ));
-        children.add(_block(p, 'TODAY', p.patina, p.patinaPale, g.today));
-        children.add(_block(p, 'PERIOD', p.goldDeep, p.goldPale, g.period));
-        for (final tr in g.transits) {
-          children.add(Padding(
-            padding: const EdgeInsets.fromLTRB(0, 2, 0, 7),
-            child: Text(tr, style: sansStyle(13.5, color: p.ink, height: 1.3)),
-          ));
-        }
-      }
-    }
-    children.add(Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Text(
-        'Transits are read from the ephemeris against your Chandra; direction, number and colour are the classical associations of the weekday lord.',
-        style: sansStyle(11, color: p.inkSoft, height: 1.3),
-      ),
-    ));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [title, CardBox(border: p.patina, palette: p, children: children)],
-    );
-  }
-
-  Widget _bullet(Palette p, String label, String value, Color colour) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+        decoration: BoxDecoration(
+          color: p.cardBg,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: p.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              flex: 4,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 1, right: 8),
-                child: Text(label.toUpperCase(), style: monoStyle(9.5, em: 0.1, color: p.inkSoft, height: 1.2)),
-              ),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(color: p.softFor(tone), borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, size: 18, color: p.strongFor(tone)),
             ),
-            Expanded(
-              flex: 6,
-              child: Text(value, style: sansStyle(13.5, color: colour, height: 1.25)),
-            ),
+            const SizedBox(height: 10),
+            Text(title, style: sansStyle(13.5, color: p.ink, weight: FontWeight.w700)),
+            Text(subtitle, style: sansStyle(11, color: p.inkSoft)),
           ],
         ),
-      );
+      ),
+    );
+  }
+}
 
-  Widget _block(Palette p, String label, Color labelColor, Color fill, List<String> list) {
-    if (list.isEmpty) return const SizedBox.shrink();
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 9),
-      padding: const EdgeInsets.fromLTRB(13, 11, 13, 6),
-      decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(10)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+class _NextObservance extends StatelessWidget {
+  const _NextObservance({required this.controller, required this.p});
+  final DinamController controller;
+  final Palette p;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    if (c.prefs.observances.where((o) => o.enabled && o.tithis.isNotEmpty).isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final next = nextObservance(c.prefs.observances, c.nowMs, c.lat, c.lon);
+    if (next == null) return const SizedBox.shrink();
+    final (name, dayMs, days) = next;
+    return SurfaceCard(
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      margin: const EdgeInsets.only(bottom: 10),
+      onTap: () => c.setTab(3),
+      child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 5),
-            child: Text(label, style: monoStyle(9, weight: FontWeight.bold, em: 0.12, color: labelColor)),
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(color: p.patinaPale, borderRadius: BorderRadius.circular(14)),
+            child: Icon(Icons.wallpaper_rounded, size: 20, color: p.patina),
           ),
-          for (final s in list)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(0, 1, 0, 5),
-              child: Text(s, style: sansStyle(13.5, color: p.ink, height: 1.3)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Next observance', style: sansStyle(11.5, color: p.inkSoft, weight: FontWeight.w600)),
+                const SizedBox(height: 1),
+                Text('$name · ${days == 0 ? 'today' : (days == 1 ? 'tomorrow' : 'in $days days')}',
+                    style: sansStyle(14.5, color: p.ink, weight: FontWeight.w700)),
+                Text(dateDMonY(dayMs), style: sansStyle(11.5, color: p.inkSoft)),
+              ],
             ),
+          ),
+          Icon(Icons.chevron_right_rounded, color: p.inkSoft),
         ],
       ),
     );

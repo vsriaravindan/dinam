@@ -27,3 +27,8 @@ shots/local/
 # OS
 .DS_Store
 Thumbs.db
+
+# Python tooling
+tools/__pycache__/
+__pycache__/
+artifacts/

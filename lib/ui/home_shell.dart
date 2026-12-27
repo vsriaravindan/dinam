@@ -4,8 +4,10 @@ import 'package:flutter/services.dart';
 import '../core/dinam_controller.dart';
 import 'about_screen.dart';
 import 'calendar_tab.dart';
-import 'chart_tab.dart';
-import 'glyphs.dart';
+import 'jathagam_tab.dart';
+import 'kit.dart';
+import 'more_tab.dart';
+import 'muhurta_screen.dart';
 import 'palette.dart';
 import 'rasi_phala_screen.dart';
 import 'shraddham_tab.dart';
@@ -19,13 +21,18 @@ class DinamApp extends StatelessWidget {
 
   ThemeData _theme(Palette p) {
     final scheme = ColorScheme.fromSeed(
-      seedColor: p.gold,
+      seedColor: p.indigo,
       brightness: p.dark ? Brightness.dark : Brightness.light,
     ).copyWith(
       surface: p.cardBg,
-      primary: p.gold,
-      onPrimary: p.onGold,
-      secondary: p.patina,
+      onSurface: p.ink,
+      primary: p.ink,
+      onPrimary: p.paper,
+      secondary: p.gold,
+      onSecondary: p.onGold,
+      error: p.bad,
+      outline: p.lineStrong,
+      outlineVariant: p.line,
     );
     return ThemeData(
       useMaterial3: true,
@@ -37,12 +44,21 @@ class DinamApp extends StatelessWidget {
       highlightColor: Colors.transparent,
       splashColor: Colors.transparent,
       dividerColor: p.line,
+      fontFamily: null,
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: p.gold,
         selectionColor: p.gold.withValues(alpha: 0.3),
         selectionHandleColor: p.gold,
       ),
       dialogTheme: DialogThemeData(backgroundColor: p.cardBg),
+      bottomSheetTheme: BottomSheetThemeData(backgroundColor: p.cardBg, surfaceTintColor: Colors.transparent),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: p.night,
+        contentTextStyle: sansStyle(13.5, color: p.onNight),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: p.gold, linearTrackColor: p.paperDeep),
     );
   }
 
@@ -87,7 +103,7 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
   @override
   void initState() {
     super.initState();
-    _tabAnim = AnimationController(vsync: this, duration: const Duration(milliseconds: 200), value: 1.0);
+    _tabAnim = AnimationController(vsync: this, duration: const Duration(milliseconds: 220), value: 1.0);
     c.addListener(_onController);
     if (c.loaded) {
       _onLoaded();
@@ -134,9 +150,9 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final overlay = SystemUiOverlayStyle(
-      statusBarColor: Colors.black,
-      statusBarIconBrightness: Brightness.light,
-      statusBarBrightness: Brightness.dark,
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: p.dark ? Brightness.light : Brightness.dark,
+      statusBarBrightness: p.dark ? Brightness.dark : Brightness.light,
       systemNavigationBarColor: p.paper,
       systemNavigationBarIconBrightness: p.dark ? Brightness.light : Brightness.dark,
     );
@@ -144,29 +160,41 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
     Widget content;
     if (!c.loaded) {
       content = const SizedBox.shrink();
-    } else if (c.rasiOpen) {
+    } else if (c.overlay == 'rasi') {
       content = RasiPhalaScreen(controller: c);
-    } else if (c.aboutOpen) {
+    } else if (c.overlay == 'about') {
       content = AboutScreen(controller: c);
+    } else if (c.overlay == 'shraddham') {
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          BackHeader(
+            title: 'Shraddham',
+            subtitle: 'Shraddha dates for any year · vriddhi and kshaya rules',
+            onBack: c.closeOverlay,
+          ),
+          ShraddhamTab(controller: c),
+        ],
+      );
+    } else if (c.overlay == 'muhurta') {
+      content = MuhurtaScreen(controller: c);
     } else {
       switch (c.tab) {
         case 0:
           content = TodayTab(controller: c);
         case 1:
-          content = VrathamTab(controller: c);
+          content = CalendarTab(controller: c);
         case 2:
-          content = const SizedBox.shrink();
+          content = JathagamTab(controller: c);
         case 3:
-          content = ShraddhamTab(controller: c);
+          content = VrathamTab(controller: c);
         default:
-          content = ChartTab(controller: c);
-      }
-      if (c.tab == 2 && !c.aboutOpen) {
-        content = CalendarTab(controller: c);
+          content = MoreTab(controller: c);
       }
     }
 
-    final sig = '${c.tab}|${c.aboutOpen}|${c.rasiOpen}|${c.calYear}|${c.calMonth}';
+    final sig = '${c.tab}|${c.overlay}|${c.calYear}|${c.calMonth}';
     if (sig != _navSig) {
       _navSig = sig;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -174,25 +202,26 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
       });
     }
 
-    final showFooter = c.tab != 2 || c.aboutOpen;
+    final showNav = c.loaded && c.overlay.isEmpty;
 
-    final page = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        content,
-        if (showFooter && c.loaded)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
-            child: Text(
-              'Tithi is computed from the Chandra - Suryan gap and needs no ayanamsa; months follow the Tamil solar reckoning. Wallpaper changes run from a daily alarm  -  some phones restrict background work, so open the app if a day is missed.',
-              style: sansStyle(11.5, color: p.inkSoft, height: 1.35),
-            ),
-          ),
-      ],
+    final page = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 600),
+      child: AnimatedBuilder(
+        animation: _tabAnim,
+        builder: (context, child) {
+          final v = Curves.easeOut.transform(_tabAnim.value);
+          final dir = c.tabDirection;
+          final dx = dir == 0 || c.overlay.isNotEmpty ? 0.0 : (dir > 0 ? 14.0 : -14.0) * (1 - v);
+          return Opacity(
+            opacity: dir == 0 || c.overlay.isNotEmpty || _tabAnim.value >= 1.0 ? 1.0 : v,
+            child: Transform.translate(offset: Offset(dx, 0), child: child),
+          );
+        },
+        child: c.overlay.isEmpty && !_revealed && c.loaded
+            ? _RevealWrapper(key: const ValueKey('reveal'), child: content)
+            : KeyedSubtree(key: ValueKey('content_${c.overlay}_${c.tab}'), child: content),
+      ),
     );
-
-    final rootChild = (!_revealed && c.loaded) ? _RevealWrapper(key: const ValueKey('reveal'), child: page) : KeyedSubtree(key: const ValueKey('revealed'), child: page);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlay,
@@ -202,30 +231,17 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
         body: Stack(
           children: [
             SafeArea(
+              bottom: false,
               child: Column(
                 children: [
                   Expanded(
                     child: SingleChildScrollView(
                       controller: _scroll,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-                        child: AnimatedBuilder(
-                          animation: _tabAnim,
-                          builder: (context, child) {
-                            final v = Curves.easeOut.transform(_tabAnim.value);
-                            final dir = c.tabDirection;
-                            final dx = dir == 0 ? 0.0 : (dir > 0 ? 16.0 : -16.0) * (1 - v);
-                            return Opacity(
-                              opacity: dir == 0 && _tabAnim.value >= 1.0 ? 1.0 : v,
-                              child: Transform.translate(offset: Offset(dx, 0), child: child),
-                            );
-                          },
-                          child: rootChild,
-                        ),
-                      ),
+                      padding: EdgeInsets.fromLTRB(18, 10, 18, showNav ? 16 : 28),
+                      child: Center(child: page),
                     ),
                   ),
-                  _bottomBar(p),
+                  if (showNav) _BottomBar(current: c.tab, onTap: _onTabTap, p: p),
                 ],
               ),
             ),
@@ -243,67 +259,80 @@ class _HomeShellState extends State<HomeShell> with SingleTickerProviderStateMix
       ),
     );
   }
+}
 
-  Widget _bottomBar(Palette p) {
-    const labels = ['TODAY', 'VRATHAM', 'CALENDAR', 'SHRADDHAM', 'CHART'];
-    const kinds = [
-      GlyphKind.today,
-      GlyphKind.vratham,
-      GlyphKind.calendar,
-      GlyphKind.shraddha,
-      GlyphKind.chart,
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({required this.current, required this.onTap, required this.p});
+  final int current;
+  final ValueChanged<int> onTap;
+  final Palette p;
+
+  @override
+  Widget build(BuildContext context) {
+    const items = [
+      ('Today', Icons.wb_twilight_rounded),
+      ('Calendar', Icons.calendar_month_rounded),
+      ('Jathagam', Icons.grid_view_rounded),
+      ('Vratham', Icons.wallpaper_rounded),
+      ('More', Icons.menu_rounded),
     ];
-    return Container(
-      color: p.cardBg,
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: GestureDetector(
-                key: ValueKey('tab_$i'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _onTabTap(i),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      GlyphIcon(kinds[i], color: i == c.tab ? p.ink : p.inkSoft, size: 22),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(2, 3, 2, 0),
-                        child: FittedBox(
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(14, 2, 14, 10),
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: p.cardBg,
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: p.line),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: p.dark ? 0.28 : 0.07),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            for (var i = 0; i < items.length; i++)
+              Expanded(
+                child: GestureDetector(
+                  key: ValueKey('tab_$i'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onTap(i),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                    decoration: BoxDecoration(
+                      color: i == current ? p.night : Colors.transparent,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(items[i].$2, size: 20, color: i == current ? p.onNight : p.inkSoft),
+                        const SizedBox(height: 2),
+                        FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            labels[i],
+                            items[i].$1,
                             maxLines: 1,
-                            style: monoStyle(
-                              7.5,
-                              weight: FontWeight.bold,
-                              em: 0.04,
-                              color: i == c.tab ? p.ink : p.inkSoft,
-                              height: 1.15,
+                            style: sansStyle(
+                              10.5,
+                              weight: i == current ? FontWeight.w700 : FontWeight.w600,
+                              color: i == current ? p.onNight : p.inkSoft,
                             ),
                           ),
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 3),
-                        child: Container(
-                          width: 18,
-                          height: 3,
-                          decoration: BoxDecoration(
-                            color: i == c.tab ? p.goldDeep : Colors.transparent,
-                            borderRadius: BorderRadius.circular(1.5),
-                          ),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -323,7 +352,7 @@ class _RevealWrapperState extends State<_RevealWrapper> with SingleTickerProvide
   @override
   void initState() {
     super.initState();
-    _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 220));
+    _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 240));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (MediaQuery.disableAnimationsOf(context)) {

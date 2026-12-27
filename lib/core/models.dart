@@ -105,6 +105,8 @@ class PrefsData {
     this.birthDate = '',
     this.birthTime = '',
     this.birthPlace = '',
+    this.birthLat = 0,
+    this.birthLon = 0,
     this.observances = const [],
     this.records = const [],
     this.notifAsked = false,
@@ -122,6 +124,8 @@ class PrefsData {
   String birthDate;
   String birthTime;
   String birthPlace;
+  double birthLat;
+  double birthLon;
   List<Observance> observances;
   List<ShraddhaRecord> records;
   bool notifAsked;
@@ -139,6 +143,8 @@ class PrefsData {
         'birthDate': birthDate,
         'birthTime': birthTime,
         'birthPlace': birthPlace,
+        'birthLat': birthLat,
+        'birthLon': birthLon,
         'observances': observances.map((o) => o.toJson()).toList(),
         'records': records.map((r) => r.toJson()).toList(),
         'notifAsked': notifAsked,
@@ -157,6 +163,8 @@ class PrefsData {
         birthDate: o['birthDate'] as String? ?? '',
         birthTime: o['birthTime'] as String? ?? '',
         birthPlace: o['birthPlace'] as String? ?? '',
+        birthLat: (o['birthLat'] as num?)?.toDouble() ?? 0,
+        birthLon: (o['birthLon'] as num?)?.toDouble() ?? 0,
         observances: ((o['observances'] as List<dynamic>?) ?? const [])
             .map((e) => Observance.fromJson(e as Map<String, dynamic>))
             .toList(),

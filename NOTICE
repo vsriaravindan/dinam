@@ -1,0 +1,31 @@
+Dinam 2.0 — offline Tamil panchangam, jathagam and transit guide
+Copyright (C) 2026 Dinam contributors
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version. See LICENSE.
+
+Third-party components and data
+-------------------------------
+- Swiss Ephemeris, Copyright (C) Astrodienst AG, Dammstrasse 23, CH-8702
+  Zollikon, Switzerland (https://www.astro.com/swisseph/). Dual-licensed
+  AGPL-3.0 / commercial. assets/data/ephemeris.bin, tithi.json and moon.json
+  are derived from calculations with Swiss Ephemeris via pyswisseph.
+- PyJHora, Copyright (C) Sundar Sundaresan and contributors, AGPL-3.0-or-later
+  (https://pypi.org/project/PyJHora/). Open-source implementation of the
+  calculations in P.V.R. Narasimha Rao's "Vedic Astrology: An Integrated
+  Approach" and Jagannatha Hora. Used at build time as a reference
+  implementation; lib/core/ashtakavarga_tables.dart is generated from its
+  Parashari Ashtakavarga tables.
+- P.V.R. Narasimha Rao, "Vedic Astrology: An Integrated Approach" and
+  Jagannatha Hora. The panchanga, divisional chart, Vimshottari dasha and
+  gochara rules implemented here follow this book/software lineage.
+- GeoNames (https://www.geonames.org/), CC BY 4.0. Place names and coordinates
+  in assets/data/places.json come from the GeoNames extract bundled with
+  PyJHora plus the list shipped in the original Dinam 1.1.1.
+- Instrument Serif, Copyright 2022 The Instrument Serif Project Authors,
+  SIL Open Font License 1.1 (assets/fonts/instrument_serif.otf).
+- Original Dinam 1.1.1 (com.visakan.dinam.calendar), designed, developed and
+  built by Visakan. Dinam 2.0 is an independent rebuild, not affiliated with
+  or endorsed by the original author.

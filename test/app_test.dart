@@ -33,6 +33,9 @@ Future<void> pumpDinam(WidgetTester tester, DinamController c) async {
   // Splash timeline: 1140 ms + reveal.
   await tester.pump(const Duration(milliseconds: 1300));
   await tester.pumpAndSettle(const Duration(milliseconds: 50));
+  // Let the reveal fade finish.
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pumpAndSettle(const Duration(milliseconds: 50));
 }
 
 Future<void> tapText(WidgetTester tester, String text) async {
@@ -56,34 +59,53 @@ void expectClean(WidgetTester tester) {
   expect(e, isNull, reason: 'unexpected exception: $e');
 }
 
+/// Scrolls the main page to the very bottom (for footer checks).
+Future<void> scrollToBottom(WidgetTester tester) async {
+  final scrollable = find.byType(Scrollable).first;
+  await tester.drag(scrollable, const Offset(0, -3000));
+  await tester.pumpAndSettle(const Duration(milliseconds: 50));
+}
+
+/// Drives the birth dialog for Meera, 15-08-1990, Madurai.
+Future<void> fillBirthDialog(WidgetTester tester) async {
+  expect(find.text('Birth details'), findsOneWidget);
+  await tester.enterText(find.byKey(const ValueKey('field_birth_name')), 'Meera');
+  await tester.tap(find.byKey(const ValueKey('field_birth_date')));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const ValueKey('calendar_typed')), '15-08-1990');
+  await tester.tap(find.text('Go'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField).at(3), 'Madu');
+  await tester.pumpAndSettle();
+  expect(find.text('Madurai'), findsOneWidget);
+  await tester.tap(find.text('Madurai'));
+  await tester.pumpAndSettle();
+  await tapText(tester, 'Save');
+}
+
 void main() {
-  testWidgets('today tab shows the original values and toggles basis and theme', (tester) async {
+  testWidgets('today: panchangam hero, basis, theme, sheet, location', (tester) async {
     final c = await makeController();
     await pumpDinam(tester, c);
     expectClean(tester);
 
-    expect(find.text('DINAM'), findsOneWidget);
-    expect(find.text('TONIGHT'), findsOneWidget);
-    expect(find.text('KRSNA'), findsOneWidget);
-    expect(find.text('THEIPIRAI'), findsOneWidget);
+    expect(find.text('Vanakkam'), findsOneWidget);
     expect(find.text('Panchami'), findsOneWidget);
-    expect(find.text('Margazhi 12  -  Ayilyam'), findsOneWidget);
-    expect(find.text('06:33 AM'), findsOneWidget);
-    expect(find.text('06:04 PM'), findsOneWidget);
+    expect(find.text('பஞ்சமி'), findsOneWidget);
+    expect(find.text('At sunset'), findsOneWidget);
+    expect(find.text('Krsna (theipirai) Panchami'), findsOneWidget);
+    expect(find.text('6:33 AM'), findsOneWidget);
+    expect(find.text('6:04 PM'), findsOneWidget);
     expect(find.text('Vishkambha'), findsOneWidget);
     expect(find.text('Kaulava'), findsOneWidget);
-    expect(find.text('Krsna (theipirai) Panchami'), findsOneWidget);
+    expect(find.text('Panchangam'), findsOneWidget);
+    expect(find.text('Dindigul'), findsOneWidget);
 
-    // Week strip: today highlighted and seven tithi numbers.
-    expect(find.text('12/27'), findsOneWidget);
-
-    // Basis toggle → sunrise changes tithi, nakshatra stays, title updates.
+    // Basis toggle → sunrise changes tithi to Chaturthi.
     await tapKey(tester, 'basis_toggle');
     expectClean(tester);
-    expect(find.text('SUNRISE'), findsWidgets);
     expect(find.text('Chaturthi'), findsOneWidget);
-    expect(find.text('Krsna (theipirai) Chaturthi'), findsOneWidget);
-    expect(find.text('TITHI BY DAY  -  AT SUNRISE  -  SWIPE'), findsOneWidget);
+    expect(find.text('At sunrise'), findsOneWidget);
     await tapKey(tester, 'basis_toggle');
     expect(find.text('Panchami'), findsOneWidget);
 
@@ -93,94 +115,317 @@ void main() {
     await tapKey(tester, 'theme_toggle');
     expect(find.text('DARK'), findsOneWidget);
     expect(c.prefs.themeMode, 'dark');
+    expectClean(tester);
     await tapKey(tester, 'theme_toggle');
     expect(find.text('AUTO'), findsOneWidget);
     expect(c.prefs.themeMode, 'system');
 
-    // Scroll to the bottom of Today: For You hint and footer.
-    await tester.ensureVisible(find.textContaining('Add your birth details under CHART'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Add your birth details under CHART'), findsOneWidget);
-    expect(find.textContaining('Tithi is computed from the Chandra - Suryan gap'), findsOneWidget);
-    expectClean(tester);
-  });
-
-  testWidgets('panchangam sheet opens from the seal and from a calendar day', (tester) async {
-    final c = await makeController();
-    await pumpDinam(tester, c);
-
+    // Panchangam sheet.
     await tapKey(tester, 'panchangam_seal');
-    expect(find.text('PANCHANGAM'), findsWidgets);
-    expect(find.text('GOWRI PANCHANGAM'), findsOneWidget);
-    expect(find.text('Daylight and night in eight parts each'), findsOneWidget);
-    expect(find.text('Rahu kalam'), findsOneWidget);
-    expect(find.text('Yamagandam'), findsOneWidget);
-    expect(find.text('Kuligai'), findsOneWidget);
-    expect(find.text('ABHIJIT'), findsOneWidget);
-    expect(find.text('Sunday, 27 December'), findsOneWidget);
-    expect(find.text('DINDIGUL'), findsOneWidget);
-    expect(find.text('Close'), findsOneWidget);
+    expect(find.text('Gowri panchangam'), findsOneWidget);
+    expect(find.text('Good windows'), findsOneWidget);
+    expect(find.text('Rahu kalam'), findsWidgets);
+    expect(find.text('Brahma muhurta'), findsWidgets);
+    expect(find.text('Sunrise'), findsWidgets);
+    await tapKey(tester, 'panchanga_sunrise');
+    expect(find.text('Reading at sunrise'), findsOneWidget);
+    await tapKey(tester, 'panchanga_sunset');
+    expect(find.text('Reading at sunset'), findsOneWidget);
     await tapText(tester, 'Close');
     expectClean(tester);
+
+    // Week strip opens the sheet for another day.
+    await tapKey(tester, 'week_day_1');
+    await tapText(tester, 'Close');
+
+    // Location: search Chennai, save, then put Dindigul back.
+    await tapKey(tester, 'change_location');
+    await tester.enterText(find.byType(TextField).first, 'Chen');
+    await tester.pumpAndSettle();
+    expect(find.text('Chennai'), findsWidgets);
+    await tapText(tester, 'Chennai');
+    await tapText(tester, 'Save');
+    expect(c.prefs.locName, 'Chennai');
+    expect(find.text('Chennai'), findsOneWidget);
+    await tapKey(tester, 'change_location');
+    await tester.enterText(find.byType(TextField).first, 'Dindigul');
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Dindigul');
+    await tapText(tester, 'Save');
+    expect(c.prefs.locName, 'Dindigul');
+    expectClean(tester);
+
+    // Quick link to muhurta and back.
+    await tapKey(tester, 'quick_muhurta');
+    expect(find.text('Auspicious windows'), findsOneWidget);
+    await tapKey(tester, 'overlay_back');
+    expect(find.text('Vanakkam'), findsOneWidget);
+    expectClean(tester);
   });
 
-  testWidgets('vratham: add, validate, apply/restore wallpaper, rename, remove', (tester) async {
+  testWidgets('today after birth details: For You card with gochara and dasha', (tester) async {
+    final c = await makeController();
+    await pumpDinam(tester, c);
+    await tapKey(tester, 'today_add_birth');
+    await fillBirthDialog(tester);
+    expectClean(tester);
+    expect(c.prefs.birthName, 'Meera');
+    expect(c.prefs.birthPlace, 'Madurai');
+    expect(c.prefs.birthLat, closeTo(9.9252, 0.05));
+    expect(find.text('For you today'), findsOneWidget);
+    expect(find.text('Chandra in Rishabam'), findsOneWidget);
+    expect(find.text('Tara bala'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('open_gochara')));
+    await tapKey(tester, 'open_gochara');
+    expect(find.text('Gochara'), findsOneWidget);
+    expect(find.text('Your rasi · Chandra in'), findsOneWidget);
+    expect(find.text('All twelve rasis'), findsOneWidget);
+    await tapKey(tester, 'overlay_back');
+    await tapKey(tester, 'open_jathagam');
+    expect(find.text('Jathagam'), findsWidgets);
+    expectClean(tester);
+  });
+
+  testWidgets('calendar: month grid, highlights, day detail, month shift', (tester) async {
+    final c = await makeController();
+    await pumpDinam(tester, c);
+    await tapKey(tester, 'tab_1');
+    expectClean(tester);
+
+    expect(find.text('December 2026'), findsOneWidget);
+    expect(find.textContaining('Karthigai – Margazhi'), findsOneWidget);
+    expect(find.byKey(const ValueKey('cal_day_27')), findsOneWidget);
+    expect(find.text('This month'), findsOneWidget);
+    expect(find.text('Pradosham'), findsWidgets);
+    expect(find.text('Purnima'), findsWidgets);
+
+    // Selected day card starts on today.
+    expect(find.text('Sunday, 27 December'), findsOneWidget);
+    await tapKey(tester, 'cal_day_25');
+    expect(find.text('Friday, 25 December'), findsOneWidget);
+    await tapKey(tester, 'cal_day_27');
+    expect(find.text('Sunday, 27 December'), findsOneWidget);
+    await tapKey(tester, 'cal_open_day');
+    expect(find.text('Panchangam'), findsOneWidget);
+    await tapText(tester, 'Close');
+
+    // Next month: January 2027 shows Pongal.
+    await tapKey(tester, 'cal_next');
+    expectClean(tester);
+    expect(find.text('January 2027'), findsOneWidget);
+    expect(find.text('Pongal'), findsWidgets);
+    expect(find.text('Maatu Pongal'), findsWidgets);
+    expect(find.byKey(const ValueKey('cal_today')), findsOneWidget);
+    await tapKey(tester, 'cal_prev');
+    expect(find.text('December 2026'), findsOneWidget);
+    expectClean(tester);
+  });
+
+  testWidgets('jathagam: birth flow, charts, dasha, transits, ashtakavarga', (tester) async {
     final platform = FakeDinamPlatform();
     final c = await makeController(platform: platform);
     await pumpDinam(tester, c);
-
-    await tapKey(tester, 'tab_1');
+    await tapKey(tester, 'tab_2');
     expectClean(tester);
-    expect(find.text('VRATHAM WALLPAPERS'), findsOneWidget);
+    expect(find.text('Jathagam'), findsWidgets);
+    expect(find.text('Your jathagam, read from the sky at birth'), findsOneWidget);
+
+    await tapKey(tester, 'set_birth_details');
+    await fillBirthDialog(tester);
+    expectClean(tester);
+    expect(c.prefs.birthName, 'Meera');
+    expect(c.prefs.birthPlace, 'Madurai');
+    expect(c.prefs.birthMs, greaterThan(0));
+    expect(platform.chandraChecks, greaterThan(0));
+    expect(find.textContaining('Meera · 15-08-1990'), findsOneWidget);
+    expect(find.text('Rasi · D1'), findsOneWidget);
+    expect(find.text('At a glance'), findsOneWidget);
+    expect(find.byKey(const ValueKey('planet_sun')), findsOneWidget);
+    expect(find.text('Grahas'), findsOneWidget);
+
+    // Navamsa toggle.
+    await tapKey(tester, 'chart_navamsa');
+    expect(find.text('Navamsa · D9'), findsOneWidget);
+    await tapKey(tester, 'chart_rasi');
+    expect(find.text('Rasi · D1'), findsOneWidget);
+
+    // Dasha.
+    await tapKey(tester, 'jtab_1');
+    expect(find.text('Running now'), findsOneWidget);
+    expect(find.textContaining('dasha'), findsWidgets);
+    expect(find.text('Vimshottari dasha'), findsOneWidget);
+    expect(find.byKey(const ValueKey('dasha_maha_0')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('dasha_maha_2')));
+    await tapKey(tester, 'dasha_maha_2');
+    expectClean(tester);
+
+    // Transits.
+    await tester.ensureVisible(find.byKey(const ValueKey('jtab_2')));
+    await tapKey(tester, 'jtab_2');
+    expect(find.text('Sade Sati'), findsOneWidget);
+    expect(find.text('Gochara for Rishabam'), findsOneWidget);
+    expect(find.text('Peyarchi'), findsOneWidget);
+    await tapKey(tester, 'open_full_gochara');
+    expect(find.text('All twelve rasis'), findsOneWidget);
+    await tapKey(tester, 'overlay_back');
+    expect(find.text('Jathagam'), findsWidgets);
+
+    // Ashtakavarga.
+    await tapKey(tester, 'jtab_3');
+    expect(find.text('Sarvashtakavarga'), findsOneWidget);
+    expect(find.text('Bhinnashtakavarga'), findsOneWidget);
+    expect(find.text('Suryan in the twelve rasis'), findsOneWidget);
+    await tapKey(tester, 'bav_chip_6');
+    expect(find.text('Sani in the twelve rasis'), findsOneWidget);
+    expectClean(tester);
+
+    // A full scroll through Chart keeps rendering cleanly.
+    await tapKey(tester, 'jtab_0');
+    await scrollToBottom(tester);
+    expectClean(tester);
+  });
+
+  testWidgets('gochara screen: natal card, day arrows, all rasis expand', (tester) async {
+    final c = await makeController(
+      prefs: PrefsData(
+        birthMs: DateTime.utc(1990, 8, 15, 5, 0).millisecondsSinceEpoch,
+        natalMoon: 1,
+        natalNak: 3,
+        birthName: 'Meera',
+        birthDate: '1990-08-15',
+        birthTime: '10:30',
+        birthPlace: 'Madurai',
+        birthLat: 9.9252,
+        birthLon: 78.1198,
+      ),
+    );
+    await pumpDinam(tester, c);
+    await tapKey(tester, 'tab_4');
+    await tapKey(tester, 'more_gochara');
+    expectClean(tester);
+    expect(find.text('Gochara'), findsOneWidget);
+    expect(find.text('Your rasi · Chandra in'), findsOneWidget);
+    expect(find.text('Rishabam'), findsWidgets);
+    expect(find.text('All twelve rasis'), findsOneWidget);
+    await tapKey(tester, 'gochara_next');
+    expect(find.textContaining('Tomorrow'), findsOneWidget);
+    await tapKey(tester, 'gochara_prev');
+    await tapKey(tester, 'gochara_prev');
+    expect(find.textContaining('Yesterday'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('rasi_card_3')));
+    await tapKey(tester, 'rasi_card_3');
+    expect(find.textContaining('Kadagam'), findsWidgets);
+    await scrollToBottom(tester);
+    expect(find.text('How this reading is built'), findsOneWidget);
+    expectClean(tester);
+  });
+
+  testWidgets('more: muhurta, shraddham add/year/edit/remove, about and wipe', (tester) async {
+    final c = await makeController(prefs: PrefsData(locName: 'Chennai', lat: 13.0827, lon: 80.2707));
+    await pumpDinam(tester, c);
+
+    await tapKey(tester, 'tab_4');
+    expectClean(tester);
+    expect(find.text('More'), findsWidgets);
+    expect(find.textContaining('Chennai'), findsOneWidget);
+
+    // Muhurta.
+    await tapKey(tester, 'more_muhurta');
+    expect(find.text('Auspicious windows'), findsOneWidget);
+    expect(find.text('Avoid for beginnings'), findsOneWidget);
+    expect(find.text('Gowri panchangam'), findsOneWidget);
+    await tapKey(tester, 'muhurta_next');
+    expect(find.textContaining('Tomorrow'), findsOneWidget);
+    await tapKey(tester, 'overlay_back');
+    expectClean(tester);
+
+    // Shraddham.
+    await tapKey(tester, 'more_shraddham');
+    expect(find.text('Shraddham'), findsOneWidget);
+    expect(find.textContaining('Add the date of passing'), findsOneWidget);
+    await tapKey(tester, 'add_record');
+    expect(find.text('Add record'), findsWidgets);
+    await tester.enterText(find.byKey(const ValueKey('field_record_name')), 'Thattha');
+    await tapText(tester, 'Save');
+    expectClean(tester);
+    expect(c.prefs.records.length, 1);
+    expect(find.text('Thattha'), findsOneWidget);
+    await tapKey(tester, 'record_head_0');
+    await tapText(tester, 'Shraddha date');
+    expect(find.text('Shraddha year'), findsOneWidget);
+    await tapText(tester, 'Show');
+    expect(find.textContaining('Shraddha: '), findsWidgets);
+    await tapText(tester, 'Close');
+    await tapText(tester, 'Edit');
+    expect(find.text('Edit record'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('field_record_name')), 'Paatti');
+    await tapText(tester, 'Save');
+    expect(c.prefs.records.first.name, 'Paatti');
+    if (find.text('Remove').evaluate().isEmpty) await tapKey(tester, 'record_head_0');
+    await tapText(tester, 'Remove');
+    expect(find.text('Remove record?'), findsOneWidget);
+    await tapText(tester, 'Remove');
+    expect(c.prefs.records, isEmpty);
+    await tapKey(tester, 'overlay_back');
+    expectClean(tester);
+
+    // About + wipe.
+    await tapKey(tester, 'more_about');
+    expect(find.text('About Dinam'), findsOneWidget);
+    expect(find.textContaining('UNOFFICIAL BUILD'), findsOneWidget);
+    await scrollToBottom(tester);
+    await tapKey(tester, 'about_clear');
+    expect(find.text('Clear all my data?'), findsOneWidget);
+    await tapText(tester, 'Clear');
+    await tester.pumpAndSettle();
+    expect(c.prefs.birthMs, 0);
+    expect(c.prefs.locName, 'Dindigul');
+    expect(find.text('Vanakkam'), findsOneWidget);
+    expect(find.text('Panchami'), findsOneWidget);
+    expectClean(tester);
+  });
+
+  testWidgets('vratham: add, wallpaper apply/restore, toggle, rename, remove', (tester) async {
+    final platform = FakeDinamPlatform();
+    final c = await makeController(platform: platform);
+    await pumpDinam(tester, c);
+    await tapKey(tester, 'tab_3');
+    expectClean(tester);
     expect(find.textContaining('No observances yet.'), findsOneWidget);
 
-    // Add an observance with the default preset (Pradosham: 13, 28).
     await tapKey(tester, 'add_observance');
-    expect(find.text('NEW OBSERVANCE'), findsOneWidget);
+    expect(find.text('New observance'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('obs_name')), 'My Pradosham');
     await tester.tap(find.text('Choose tithis'));
     await tester.pumpAndSettle();
-    expect(find.text('CHOOSE TITHIS'), findsOneWidget);
     expect(find.byType(Checkbox), findsWidgets);
-    expect(find.text('Sukla (valarpirai) Pratipada'), findsOneWidget);
     await tapText(tester, 'Done');
-    expectClean(tester);
     await tapText(tester, 'Save');
     expectClean(tester);
     expect(c.prefs.observances.length, 1);
     expect(c.prefs.observances.first.name, 'My Pradosham');
     expect(c.prefs.observances.first.tithis, [13, 28]);
     expect(find.text('My Pradosham'), findsOneWidget);
-    expect(find.textContaining('Android blocks reading your current wallpaper'), findsOneWidget);
-    // Small buttons sit side by side in the row, not stacked full width.
-    final applyRect = tester.getRect(find.text('Apply now'));
-    final restoreRect = tester.getRect(find.text('Restore'));
-    expect((applyRect.center.dy - restoreRect.center.dy).abs(), lessThan(1.0));
-    expect(restoreRect.left, greaterThan(applyRect.right + 8));
 
-    // Apply now with no wallpaper → hint flash.
+    // Apply with no wallpaper: flash hint (not a crash).
     await tapText(tester, 'Apply now');
-    expect(find.text('PICK A WALLPAPER FIRST'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 2200));
+    await tester.pump(const Duration(milliseconds: 2500));
 
-    // Give the observance a wallpaper and restore image, then apply.
-    final o = c.prefs.observances.first.copyWith(
-      wallpaperUri: '/tmp/wall.jpg',
-      restoreUri: '/tmp/restore.jpg',
-    );
+    // Give it a wallpaper, apply, restore.
+    final o = c.prefs.observances.first.copyWith(wallpaperUri: '/tmp/wall.jpg', restoreUri: '/tmp/restore.jpg');
     await c.replaceObservance(o);
     await tester.pumpAndSettle();
     await tapText(tester, 'Apply now');
     expect(find.text('WALLPAPER APPLIED'), findsOneWidget);
     expect(platform.applied.last, 'manual:/tmp/wall.jpg');
-    await tester.pump(const Duration(milliseconds: 2200));
-
+    await tester.pump(const Duration(milliseconds: 2500));
+    await tester.pumpAndSettle();
     await tapText(tester, 'Restore');
     expect(find.text('WALLPAPER RESTORED'), findsOneWidget);
     expect(platform.restored.last, '/tmp/restore.jpg');
-    await tester.pump(const Duration(milliseconds: 2200));
+    await tester.pump(const Duration(milliseconds: 2500));
+    await tester.pumpAndSettle();
 
-    // Toggle off → enabled false, Switch reflects it.
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     expect(c.prefs.observances.first.enabled, isFalse);
@@ -188,273 +433,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.prefs.observances.first.enabled, isTrue);
 
-    // Rename.
     await tapText(tester, 'Rename');
-    expect(find.text('RENAME OBSERVANCE'), findsOneWidget);
+    expect(find.text('Rename observance'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, 'Pradosham v2');
     await tapText(tester, 'Save');
-    expectClean(tester);
     expect(c.prefs.observances.first.name, 'Pradosham v2');
     expect(find.text('Pradosham v2'), findsOneWidget);
 
-    // Remove.
     await tapText(tester, 'Remove');
     expectClean(tester);
     expect(c.prefs.observances, isEmpty);
     expect(find.textContaining('No observances yet.'), findsOneWidget);
   });
 
-  testWidgets('calendar: month marks, month shift, day detail, festivals list', (tester) async {
-    final c = await makeController();
+  testWidgets('dark mode keeps every main tab clean', (tester) async {
+    final c = await makeController(prefs: PrefsData(themeMode: 'dark'));
     await pumpDinam(tester, c);
-    await tapKey(tester, 'tab_2');
+    expect(find.text('DARK'), findsOneWidget);
     expectClean(tester);
-
-    expect(find.text('DECEMBER  2026'), findsOneWidget);
-    expect(find.text('Karthigai  -  Margazhi'), findsOneWidget);
-    expect(find.byKey(const ValueKey('cal_day_27')), findsOneWidget);
-    expect(find.text('LEGEND'), findsOneWidget);
-    expect(find.text('Amavasya'), findsOneWidget);
-    expect(find.text('Purnima'), findsOneWidget);
-    expect(find.text('Ekadasi'), findsOneWidget);
-
-    // Day 27 → panchangam sheet for that day.
-    await tapKey(tester, 'cal_day_27');
-    expect(find.text('Sunday, 27 December'), findsOneWidget);
-    await tapText(tester, 'Close');
-
-    // Next month: January 2027 shows Pongal in THIS MONTH.
-    await tapKey(tester, 'cal_next');
-    expectClean(tester);
-    expect(find.text('JANUARY  2027'), findsOneWidget);
-    expect(find.text('THIS MONTH'), findsOneWidget);
-    expect(find.text('Pongal'), findsWidgets);
-    expect(find.text('Maatu Pongal'), findsWidgets);
-
-    // Back to December.
-    await tapKey(tester, 'cal_prev');
-    expect(find.text('DECEMBER  2026'), findsOneWidget);
-  });
-
-  testWidgets('shraddham: add record, year query, edit, remove', (tester) async {
-    final c = await makeController();
-    await pumpDinam(tester, c);
-    await tapKey(tester, 'tab_3');
-    expectClean(tester);
-    expect(find.text('SHRADDHAM DATES'), findsOneWidget);
-    expect(find.textContaining('Add the date of passing'), findsOneWidget);
-
-    await tapKey(tester, 'add_record');
-    expect(find.text('ADD RECORD'), findsOneWidget);
-    await tester.enterText(find.byKey(const ValueKey('field_record_name')), 'Thattha');
-    await tapText(tester, 'Save');
-    expectClean(tester);
-    expect(c.prefs.records.length, 1);
-    expect(find.text('Thattha'), findsOneWidget);
-    expect(find.textContaining('SHRADDHAM  '), findsOneWidget);
-
-    // Expand the row and ask for a shraddha year.
-    await tapKey(tester, 'record_head_0');
-    expect(find.text('Shraddha date'), findsOneWidget);
-    await tapText(tester, 'Shraddha date');
-    expect(find.text('SHRADDHA YEAR'), findsOneWidget);
-    expect(find.text('WHICH YEAR?'), findsOneWidget);
-    await tapText(tester, 'Show');
-    expect(find.text('Shraddha date'), findsWidgets);
-    expect(find.textContaining('Shraddha: '), findsOneWidget);
-    await tapText(tester, 'Close');
-    expectClean(tester);
-
-    // Edit the name.
-    await tapText(tester, 'Edit');
-    expect(find.text('EDIT RECORD'), findsOneWidget);
-    await tester.enterText(find.byKey(const ValueKey('field_record_name')), 'Paatti');
-    await tapText(tester, 'Save');
-    expect(c.prefs.records.first.name, 'Paatti');
-    expect(find.text('Paatti'), findsOneWidget);
-
-    // The row stays expanded after an edit; open it if it was collapsed.
-    if (find.text('Remove').evaluate().isEmpty) {
-      await tapKey(tester, 'record_head_0');
+    for (final tab in const [1, 2, 3, 4]) {
+      await tapKey(tester, 'tab_$tab');
+      await tester.pump(const Duration(milliseconds: 120));
+      await scrollToBottom(tester);
+      expectClean(tester);
     }
-    await tapText(tester, 'Remove');
-    expect(find.text('REMOVE RECORD?'), findsOneWidget);
-    await tapText(tester, 'Remove');
-    expectClean(tester);
-    expect(c.prefs.records, isEmpty);
-    expect(find.textContaining('Add the date of passing'), findsOneWidget);
-  });
-
-  testWidgets('chart: birth details flow, rasi phala screen, about screen, wipe', (tester) async {
-    final platform = FakeDinamPlatform();
-    final c = await makeController(platform: platform);
-    await pumpDinam(tester, c);
-    await tapKey(tester, 'tab_4');
-    expectClean(tester);
-    expect(find.text('MY CHART'), findsOneWidget);
-    expect(find.text('PEYARCHI'), findsOneWidget);
-    expect(find.text('to Kadagam'), findsWidgets);
-
-    // Birth dialog.
-    await tapKey(tester, 'set_birth_details');
-    expect(find.text('BIRTH DETAILS'), findsOneWidget);
-    await tester.enterText(find.byKey(const ValueKey('field_birth_name')), 'Meera');
-    // Pick a 1990 birth date through the calendar sheet's typed field.
-    await tester.tap(find.byKey(const ValueKey('field_birth_date')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('calendar_typed')), '15-08-1990');
-    await tester.tap(find.text('Go'));
-    await tester.pumpAndSettle();
-    expect(c.prefs.birthDate, isEmpty);
-    final birthDateField = tester.widget<TextField>(
-      find.descendant(of: find.byKey(const ValueKey('field_birth_date')), matching: find.byType(TextField)),
-    );
-    expect(birthDateField.controller!.text, '15-08-1990');
-    await tester.enterText(find.byType(TextField).at(3), 'Madu');
-    await tester.pumpAndSettle();
-    expect(find.text('Madurai'), findsOneWidget);
-    await tester.tap(find.text('Madurai'));
-    await tester.pumpAndSettle();
-    await tapText(tester, 'Save');
-    expectClean(tester);
-    expect(c.prefs.birthName, 'Meera');
-    expect(c.prefs.birthPlace, 'Madurai');
-    expect(c.prefs.birthMs, greaterThan(0));
-    expect(platform.chandraChecks, greaterThan(0));
-    expect(find.text('Meera'), findsOneWidget);
-    expect(find.textContaining('CHANDRA IN '), findsOneWidget);
-    expect(find.text('JANMA NAKSHATRA DAY'), findsOneWidget);
-    expect(find.text('CHANDRA ASHTAMAM'), findsOneWidget);
-    expect(find.textContaining('the 8th from your Chandra in'), findsOneWidget);
-
-    // Today tab now shows personalised bullets and Rasi Phala block.
-    await tapKey(tester, 'tab_0');
-    expectClean(tester);
-    await tester.ensureVisible(find.text('MOON TODAY'));
-    expect(find.text('MOON TODAY'), findsOneWidget);
-    expect(find.text('JANMA STAR'), findsOneWidget);
-    expect(find.textContaining('RASI PHALA  -  '), findsOneWidget);
-    expect(find.text('TODAY'), findsWidgets);
-    expect(find.text('PERIOD'), findsOneWidget);
-
-    // Rasi phala screen.
-    await tapKey(tester, 'tab_4');
-    await tapText(tester, 'All twelve rasi phala');
-    expectClean(tester);
-    expect(find.text('RASI PHALA'), findsOneWidget);
-    for (var r = 0; r < 12; r++) {
-      expect(find.byKey(ValueKey('rasi_row_$r')), findsOneWidget);
-    }
-    expect(find.textContaining("Words as printed for 2025-2027"), findsOneWidget);
-    await tapKey(tester, 'rasi_back');
-    expect(find.text('MY CHART'), findsOneWidget);
-
-    // About screen + wipe.
-    await tapText(tester, 'About Dinam');
-    expectClean(tester);
-    expect(find.text('UNOFFICIAL BUILD - the author credit or signing key was altered. This copy is not the original app.'), findsOneWidget);
-    expect(find.text('Designed, developed and built by Visakan'), findsOneWidget);
-    expect(find.textContaining('tithi - panchangam - vratham - shraddha'), findsOneWidget);
-    await tapText(tester, 'Clear all my data');
-    expect(find.text('CLEAR ALL DATA?'), findsOneWidget);
-    await tapText(tester, 'Clear');
-    expectClean(tester);
-    expect(c.prefs.birthMs, 0);
-    expect(find.text('TONIGHT'), findsOneWidget);
-    expect(find.text('AUTO'), findsOneWidget);
-  });
-
-  testWidgets('location dialog searches towns and saves coordinates', (tester) async {
-    final c = await makeController();
-    await pumpDinam(tester, c);
-    await tester.ensureVisible(find.text('Change'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Change'));
-    await tester.pumpAndSettle();
-    expect(find.text('LOCATION'), findsWidgets);
-    expect(find.text('CHOSEN PLACE'), findsOneWidget);
-    expect(find.text('Dindigul'), findsWidgets);
-
-    final search = find.widgetWithText(TextField, '').evaluate().isEmpty
-        ? find.byType(TextField).first
-        : find.byType(TextField).first;
-    await tester.enterText(search, 'Chen');
-    await tester.pumpAndSettle();
-    expect(find.text('Chennai'), findsOneWidget);
-    await tester.tap(find.text('Chennai'));
-    await tester.pumpAndSettle();
-    await tapText(tester, 'Save');
-    expectClean(tester);
-    expect(c.prefs.locName, 'Chennai');
-    expect(c.prefs.lat, closeTo(13.0878, 0.001));
-    expect(c.prefs.lon, closeTo(80.2785, 0.001));
-    expect(find.text('Chennai'), findsOneWidget);
-  });
-
-  testWidgets('date and clock pickers update a text field', (tester) async {
-    final c = await makeController();
-    await pumpDinam(tester, c);
-    await tapKey(tester, 'tab_3');
-    await tapKey(tester, 'add_record');
-    // Open calendar picker from the date field, step a month, pick a day.
-    await tester.tap(find.byKey(const ValueKey('field_record_date')));
-    await tester.pumpAndSettle();
-    expect(find.text('December  2026'), findsOneWidget);
-    await tester.tap(find.text('>'));
-    await tester.pumpAndSettle();
-    expect(find.text('January  2027'), findsOneWidget);
-    // Switch to month/year picker by tapping the title, pick 2025, Go.
-    await tester.tap(find.text('January  2027'));
-    await tester.pumpAndSettle();
-    expect(find.text('2025'), findsWidgets);
-    await tester.tap(find.text('2025').first);
-    await tester.pumpAndSettle();
-    await tapText(tester, 'Go');
-    expect(find.text('January  2025'), findsOneWidget);
-    await tester.tap(find.text('15').last);
-    await tester.pumpAndSettle();
-    final dateField = tester.widget<TextField>(
-      find.descendant(of: find.byKey(const ValueKey('field_record_date')), matching: find.byType(TextField)),
-    );
-    expect(dateField.controller!.text, '15-01-2025');
-    expectClean(tester);
-
-    // Clock picker: type a time and press Set.
-    await tester.tap(find.byKey(const ValueKey('field_record_time')));
-    await tester.pumpAndSettle();
-    expect(find.text('HOUR'), findsOneWidget);
-    expect(find.text('MINUTE'), findsOneWidget);
-    await tester.tap(find.text('06').first);
-    await tester.tap(find.text('45').first);
-    await tester.tap(find.text('AM'));
-    await tester.pumpAndSettle();
-    expect(find.text('06:45 AM'), findsOneWidget);
-    await tapText(tester, 'Set');
-    final timeField = tester.widget<TextField>(
-      find.descendant(of: find.byKey(const ValueKey('field_record_time')), matching: find.byType(TextField)),
-    );
-    expect(timeField.controller!.text, '06:45 AM');
-    expectClean(tester);
-
-    // Typed input path + invalid input toast.
-    await tester.tap(find.byKey(const ValueKey('field_record_time')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('clock_typed')), '25:99');
-    await tester.tap(find.text('Go'));
-    await tester.pump();
-    expect(find.text('Use 03:50 PM'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 2200));
-    await tester.enterText(find.byKey(const ValueKey('clock_typed')), '03:50 PM');
-    await tester.tap(find.text('Go'));
-    await tester.pumpAndSettle();
-    expect(find.text('03:50 PM'), findsWidgets);
-    await tapText(tester, 'Set');
-    final timeField2 = tester.widget<TextField>(
-      find.descendant(of: find.byKey(const ValueKey('field_record_time')), matching: find.byType(TextField)),
-    );
-    expect(timeField2.controller!.text, '03:50 PM');
-
-    await tapText(tester, 'Cancel');
-    expectClean(tester);
   });
 }

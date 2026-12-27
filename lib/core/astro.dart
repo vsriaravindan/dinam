@@ -1,5 +1,7 @@
 import 'dasha.dart';
 import 'formats.dart';
+import 'jyotisha.dart';
+import 'names.dart';
 import 'models.dart';
 import 'tithi.dart';
 
@@ -29,9 +31,13 @@ Guidance guidanceNarrative({
   final period = <String>[];
   final transits = <String>[];
 
-  final d = (birthMs > 0 && natalNak >= 0) ? Dasha.instance.current(birthMs, natalNak, nowMs) : null;
+  final d = birthMs > 0 ? Dasha.instance.current(birthMs, natalNak, nowMs) : null;
   if (d != null) {
     period.add('You are in ${d.maha} mahadasha with ${d.antar} antardasha underneath it, until ${dateDMonY(d.antarEnd)}. ${dashaGloss(d.maha)}');
+  }
+  if (birthMs > 0 && natal >= 0) {
+    final reading = GocharaReading.forRasi(natal, nowMs);
+    today.add('Gochara is ${reading.headline.toLowerCase()} for your rasi today (${reading.stars}/5). ${reading.summary}');
   }
 
   for (final p in const [('saturn', 'Sani'), ('jupiter', 'Guru')]) {
@@ -43,6 +49,13 @@ Guidance guidanceNarrative({
           ? ', and it is retrograde - that is a reopening, not a beginning'
           : '';
       transits.add('${p.$2} is in ${Tithi.signs[sign]}, the ${ordinal(house)} from your Chandra, until ${dateDMonY(nt.$2)}, the house of ${houseGloss[house - 1]}$retro.');
+    }
+  }
+
+  if (birthMs > 0 && natal >= 0) {
+    final ss = sadeSatiAt(nowMs, natal);
+    if (ss.active) {
+      transits.add('${ss.label}: Sani is in ${rasiNames[ss.saturnSign]}, the ${ordinal(ss.house)} from your Chandra.');
     }
   }
 

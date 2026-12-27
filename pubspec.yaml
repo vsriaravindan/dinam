@@ -1,7 +1,7 @@
 name: dinam
-description: "Dinam — Tamil tithi, panchangam, vratham wallpapers and shraddha dates. Rebuilt from scratch in Flutter."
+description: "Dinam 2.0 — Tamil panchangam, jathagam, Vimshottari dasha, gochara, vratham wallpapers and shraddha dates. Offline, computed from Swiss Ephemeris."
 publish_to: 'none'
-version: 1.1.1+3
+version: 2.0.0+4
 
 environment:
   sdk: ^3.14.2
@@ -23,14 +23,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/data/graha.json
-    - assets/data/ingress.json
-    - assets/data/moon.json
-    - assets/data/nak.json
-    - assets/data/places.json
-    - assets/data/rasi_palan.txt
+    - assets/data/ephemeris.bin
     - assets/data/tithi.json
-    - assets/data/yoga.json
+    - assets/data/moon.json
+    - assets/data/places.json
     - assets/fonts/instrument_serif.otf
   fonts:
     - family: InstrumentSerif

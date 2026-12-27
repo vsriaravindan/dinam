@@ -1,33 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/dinam_controller.dart';
-import 'glyphs.dart';
+import 'kit.dart';
 import 'palette.dart';
 import 'widgets.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key, required this.controller});
   final DinamController controller;
-
-  static const List<(String, String)> paras = [
-    ('Built by', 'Designed, developed and built by Visakan'),
-    (
-      'How it computes',
-      'Swiss Ephemeris, using the ephemeris files that ship with Jagannatha Hora, with the Lahiri ayanamsa for the sidereal positions. Tithi needs no ayanamsa at all - it is the gap between Chandra and Suryan.',
-    ),
-    (
-      'Your data',
-      'Everything stays on this device. No account, no upload, no analytics. The app has no internet permission at all.',
-    ),
-    (
-      'Coverage',
-      '1950 to 2100 for tithi, nakshatra, yoga, Moon sign and graha transits.',
-    ),
-    (
-      'Type and licence',
-      'Display type is Instrument Serif, Copyright 2022 The Instrument Serif Project Authors, used under the SIL Open Font License 1.1. Ephemeris data is Swiss Ephemeris.',
-    ),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -37,74 +17,160 @@ class AboutScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-          child: Row(
+        BackHeader(title: 'About Dinam', subtitle: 'Version 2.0.0 · offline Tamil panchangam', onBack: c.closeOverlay),
+        NightPanel(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GestureDetector(
-                key: const ValueKey('about_back'),
-                behavior: HitTestBehavior.opaque,
-                onTap: c.closeOverlay,
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Transform.rotate(
-                    angle: 1.5707963267948966,
-                    child: GlyphIcon(GlyphKind.chevron, color: p.ink, size: 22),
+              Wrap(
+                spacing: 10,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.end,
+                children: [
+                  Text('Dinam', style: displayStyle(48, color: p.onNight, height: 0.95)),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text('தினம்', style: tamilStyle(22, color: p.saffron, weight: FontWeight.w700)),
                   ),
-                ),
+                ],
               ),
-              const SizedBox(width: 6),
-              Text('ABOUT', style: monoStyle(10, weight: FontWeight.bold, em: 0.12, color: p.ink)),
+              const SizedBox(height: 8),
+              Text(
+                'A daily Tamil panchangam, jathagam and transit guide that runs entirely on your phone. No account, no ads, no network permission.',
+                style: sansStyle(13.5, color: p.onNight, height: 1.5),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  Pill('Offline · no INTERNET permission', tone: 'night', filled: false, icon: Icons.lock_outline_rounded, fontSize: 11.5),
+                  Pill('1900 – 2150', tone: 'night', filled: false, icon: Icons.date_range_rounded, fontSize: 11.5),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'UNOFFICIAL BUILD · rebuilt independently from the original Dinam 1.1.1 by Visakan. Not affiliated with or endorsed by the original author.',
+                style: sansStyle(11.5, color: p.nightSoft, height: 1.45),
+              ),
             ],
           ),
         ),
-        SectionTitle('ABOUT', accent: p.gold, palette: p),
-        CardBox(
-          border: p.goldEdge,
-          palette: p,
-          children: [
-            Text('Dinam', style: displayStyle(30, color: p.ink)),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(0, 2, 0, 14),
-              child: Text(
-                'tithi - panchangam - vratham - shraddha',
-                style: monoStyle(9.5, em: 0.08, color: p.inkSoft),
-              ),
-            ),
-            for (final para in paras) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(0, 10, 0, 4),
-                child: Text(
-                  para.$1.toUpperCase(),
-                  style: monoStyle(9.5, weight: FontWeight.bold, em: 0.1, color: p.gold),
+        SurfaceCard(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('What is new in 2.0', style: displayStyle(22, color: p.ink, height: 1.05)),
+              const SizedBox(height: 8),
+              for (final line in const [
+                'A fresh interface in palm-leaf paper and midnight indigo, with Tamil script alongside the English labels.',
+                'Every tithi, nakshatra, yoga, karana, lagna and planet position is computed live from Swiss Ephemeris sidereal longitudes — the engine Jagannatha Hora uses — instead of pre-baked lookup rows.',
+                'Full Jathagam: Rasi and Navamsa charts, degree and nakshatra pada for all nine grahas, dignity, Kuja dosha, Vimshottari dasha in three levels and Ashtakavarga.',
+                'Gochara for all twelve rasis on any day, computed from classical transit rules, plus Sade Sati and Chandra Ashtamam.',
+                'Muhurta: good windows, Abhijit, Brahma muhurta and the full Gowri panchangam. The 6,500+ Indian place list searches districts too.',
+                'Vratham wallpapers, Shraddham dates and chandra alerts carried forward; the ephemeris now covers 1900 – 2150.',
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 7),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Icon(Icons.check_circle_rounded, size: 15, color: p.good),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(line, style: sansStyle(12.5, color: p.ink, height: 1.42))),
+                    ],
+                  ),
                 ),
-              ),
-              Text(para.$2, style: sansStyle(13.5, color: p.ink, height: 1.35)),
             ],
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text(
-                'UNOFFICIAL BUILD - the author credit or signing key was altered. This copy is not the original app.',
-                style: sansStyle(11.5, color: p.vermilion, height: 1.3),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SurfaceCard(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Where the numbers come from', style: displayStyle(22, color: p.ink, height: 1.05)),
+              const SizedBox(height: 6),
+              LedgerRow(
+                label: 'Ephemeris',
+                value: 'Swiss Ephemeris · Lahiri ayanamsa',
+                sub: 'True sidereal longitudes (Sun to Ketu) sampled every six hours from Swiss Ephemeris, the open-source astro library by Astrodienst (AGPL-3.0).',
+                icon: Icons.public_rounded,
+                dense: true,
               ),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: SmallButton(
+              LedgerRow(
+                label: 'Rules',
+                value: 'P.V.R. Narasimha Rao · Jagannatha Hora',
+                sub: 'Panchanga, divisional charts, Vimshottari dasha and Ashtakavarga follow his book "Vedic Astrology: An Integrated Approach" and the Jagannatha Hora software lineage.',
+                icon: Icons.menu_book_rounded,
+                dense: true,
+              ),
+              LedgerRow(
+                label: 'Cross-check',
+                value: 'PyJHora',
+                sub: 'The open-source Python implementation of those rules was used at build time to verify 7 panchanga cases and 3 full birth charts (signs, degrees, lagna, Navamsa, dasha, BAV/SAV). Its 21 engine tests run in CI.',
+                icon: Icons.fact_check_rounded,
+                dense: true,
+              ),
+              LedgerRow(
+                label: 'Places',
+                value: 'GeoNames · CC BY 4.0',
+                sub: 'Indian town and district list via PyJHora\'s GeoNames extract, plus the Tamil Nadu places from the original app.',
+                icon: Icons.place_rounded,
+                dense: true,
+              ),
+              LedgerRow(
+                label: 'Type',
+                value: 'Instrument Serif · SIL OFL 1.1',
+                sub: 'Display typefaces and festival art are used under the SIL Open Font License; festival rules are rule-based.',
+                icon: Icons.text_fields_rounded,
+                dense: true,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        SurfaceCard(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Your data stays here', style: displayStyle(22, color: p.ink, height: 1.05)),
+              const SizedBox(height: 6),
+              Text(
+                'Location, birth details, observances, shraddha records and wallpaper state live only in the app\'s private storage. Nothing is uploaded, and the app does not ask for INTERNET. Clearing data removes all of it, including the saved wallpaper copy.',
+                style: sansStyle(12.5, color: p.inkSoft, height: 1.45),
+              ),
+              const SizedBox(height: 12),
+              GhostButton(
                 'Clear all my data',
-                palette: p,
-                color: p.vermilion,
-                onTap: () => showNoticeDialog(
-                  context,
-                  title: 'Clear all data?',
-                  message:
-                      'This removes your birth details, shraddha records and observances from this phone. It cannot be undone.',
-                  action: 'Clear',
-                  onAction: c.wipeAll,
-                ),
+                key: const ValueKey('about_clear'),
+                icon: Icons.delete_outline_rounded,
+                tone: p.vermilion,
+                onTap: () {
+                  showNoticeDialog(
+                    context,
+                    title: 'Clear all my data?',
+                    message: 'This removes your location, birth details, shraddha records and observances from this phone. It cannot be undone.',
+                    action: 'Clear',
+                    onAction: () async {
+                      await c.wipeAll();
+                    },
+                  );
+                },
               ),
-            ),
-          ],
+            ],
+          ),
+        ),
+        InfoNote(
+          'Source code: github.com/vsriaravindan/dinam · AGPL-3.0-or-later. Ephemeris data and calculation tables derive from Swiss Ephemeris and PyJHora, both AGPL; the app source is public so the same terms can be honoured.',
+          margin: const EdgeInsets.fromLTRB(4, 10, 4, 8),
         ),
       ],
     );

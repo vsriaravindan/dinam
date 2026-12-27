@@ -1,6 +1,6 @@
 import 'tithi.dart';
 
-/// Kalam and Gowri panchangam arithmetic, ported from Dinam.
+/// Kalam, Gowri panchangam and daily muhurta arithmetic.
 class Panchangam {
   Panchangam._();
   static final Panchangam instance = Panchangam._();
@@ -47,6 +47,10 @@ class Panchangam {
     return Span('Abhijit', noon - 1440000, noon + 1440000);
   }
 
+  /// The last two muhurtas of the night before sunrise (96 → 48 min before).
+  Span brahmaMuhurta(int sunrise) =>
+      Span('Brahma muhurta', sunrise - 96 * 60000, sunrise - 48 * 60000);
+
   bool isAuspicious(String name) => auspicious.contains(name);
 
   List<Span> gowri(int ms, int sunrise, int sunset, int nextSunrise) {
@@ -63,5 +67,52 @@ class Panchangam {
       out.add(Span(row[i + 8], s, s + nightLen.truncate()));
     }
     return out;
+  }
+
+  /// Auspicious day windows: good Gowri periods, Abhijit and Brahma muhurta,
+  /// with Rahu kalam, Yamagandam and Kuligai cut out and overlaps merged.
+  List<Span> goodWindows(int ms, int sunrise, int sunset, int nextSunrise) {
+    final good = <Span>[];
+    final bad = <Span>[];
+    final g = gowri(ms, sunrise, sunset, nextSunrise);
+    for (var i = 0; i < 8; i++) {
+      if (isAuspicious(g[i].name)) good.add(g[i]);
+    }
+    good.add(abhijit(sunrise, sunset));
+    good.add(brahmaMuhurta(sunrise));
+    final (r, y, k) = kalam(ms, sunrise, sunset);
+    bad.addAll([r, y, k]);
+
+    var pieces = <Span>[...good];
+    for (final b in bad) {
+      final next = <Span>[];
+      for (final p in pieces) {
+        if (b.end <= p.start || b.start >= p.end) {
+          next.add(p);
+          continue;
+        }
+        if (b.start > p.start) {
+          next.add(Span(p.name, p.start, b.start));
+        }
+        if (b.end < p.end) {
+          next.add(Span(p.name, b.end, p.end));
+        }
+      }
+      pieces = next;
+    }
+    pieces = pieces.where((s) => s.end - s.start >= 5 * 60000).toList()
+      ..sort((a, b) => a.start.compareTo(b.start));
+    // Merge overlapping / touching pieces.
+    final merged = <Span>[];
+    for (final s in pieces) {
+      if (merged.isNotEmpty && s.start <= merged.last.end) {
+        final last = merged.removeLast();
+        final name = last.name == s.name ? last.name : '${last.name} · ${s.name}';
+        merged.add(Span(name, last.start, s.end > last.end ? s.end : last.end));
+      } else {
+        merged.add(s);
+      }
+    }
+    return merged;
   }
 }

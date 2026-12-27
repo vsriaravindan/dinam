@@ -1,273 +1,483 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../core/dinam_controller.dart';
 import '../core/festivals.dart';
 import '../core/formats.dart';
+import '../core/names.dart';
 import '../core/tithi.dart';
-import 'glyphs.dart';
+import 'display.dart';
+import 'kit.dart';
 import 'palette.dart';
 import 'panchangam_sheet.dart';
 
-class CalendarTab extends StatelessWidget {
+class CalendarTab extends StatefulWidget {
   const CalendarTab({super.key, required this.controller});
   final DinamController controller;
 
-  Color _toneColor(Palette p, Tone tone) {
-    switch (tone) {
-      case Tone.festival:
-        return p.vermilion;
-      case Tone.fast:
-        return p.patina;
-      case Tone.moon:
-        return p.indigo;
-      case Tone.star:
-        return p.goldDeep;
-    }
+  @override
+  State<CalendarTab> createState() => _CalendarTabState();
+}
+
+class _CalendarTabState extends State<CalendarTab> {
+  int? _selMs;
+  final Map<int, List<Mark>> _markCache = {};
+
+  DinamController get c => widget.controller;
+  Tithi get t => Tithi.instance;
+
+  List<Mark> _marks(int dayMs) {
+    final key = dayMs ~/ 86400000;
+    return _markCache.putIfAbsent(key, () {
+      final sunset = t.sunsetFor(dayMs, c.lat, c.lon);
+      return Festivals.instance.forDay(dayMs, c.lat, c.lon, sunset);
+    });
+  }
+
+  void _shift(int delta) {
+    setState(() => _selMs = null);
+    c.shiftCalendarMonth(delta);
   }
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final c = controller;
-    final t = Tithi.instance;
-    final now = c.nowMs;
-    final nowIst = Tithi.local(now);
-    final year = c.calYear ?? (c.calYear = nowIst.year);
-    final month = c.calMonth ?? (c.calMonth = nowIst.month - 1);
-    final lat = c.lat;
-    final lon = c.lon;
+    final nowMs = c.nowMs;
+    final nowLocal = Tithi.local(nowMs);
+    final nowYear = nowLocal.year;
+    final nowMonth = nowLocal.month - 1;
+    final year = c.calYear ?? nowYear;
+    final month = c.calMonth ?? nowMonth;
+    final todayStart = Tithi.utcMs(nowYear, nowLocal.month, nowLocal.day, 0, 0) - istOffsetMs;
+    final today = Tithi.local(todayStart);
 
-    final firstMs = DateTime(year, month + 1, 1, 12).millisecondsSinceEpoch;
-    final daysInMonth = DateTime(year, month + 2, 0).day;
-    final lastMs = DateTime(year, month + 1, daysInMonth, 12).millisecondsSinceEpoch;
-    final tamil1 = Tithi.months[t.monthAt(firstMs)];
-    final tamil2 = Tithi.months[t.monthAt(lastMs)];
-    final tamilLabel = tamil1 == tamil2 ? tamil1 : '$tamil1  -  $tamil2';
+    final firstUtc = DateTime.utc(year, month + 1, 1);
+    final daysInMonth = DateTime.utc(year, month + 2, 0).day;
+    final firstWeekday = firstUtc.weekday % 7; // Sunday = 0
+    final firstMs = Tithi.utcMs(year, month + 1, 1, 0, 0) - istOffsetMs;
+    final lastMs = firstMs + (daysInMonth - 1) * 86400000;
 
-    // Month navigation header.
-    final header = Padding(
-      padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
-      child: Row(
-        children: [
-          _arrow(p, true, () => c.shiftCalendarMonth(-1)),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${gregMonths[month].toUpperCase()}  $year',
-                  key: const ValueKey('calendar_month'),
-                  textAlign: TextAlign.center,
-                  style: displayStyle(24, color: p.ink, height: 1.1),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    tamilLabel,
-                    textAlign: TextAlign.center,
-                    style: monoStyle(9.5, em: 0.08, color: p.inkSoft),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          _arrow(p, false, () => c.shiftCalendarMonth(1)),
-        ],
-      ),
-    );
+    final smStart = tamilMonths[t.monthAt(t.sunriseFor(firstMs, c.lat, c.lon))];
+    final smEnd = tamilMonths[t.monthAt(t.sunriseFor(lastMs, c.lat, c.lon))];
+    final solarLabel = smStart == smEnd ? smStart : '$smStart – $smEnd';
 
-    final weekdays = Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
-      child: Row(
-        children: [
-          for (final w in const ['S', 'M', 'T', 'W', 'T', 'F', 'S'])
-            Expanded(
-              child: Text(w, textAlign: TextAlign.center, style: monoStyle(9, color: p.inkSoft)),
-            ),
-        ],
-      ),
-    );
-
-    final screenW = MediaQuery.sizeOf(context).width;
-    final cellH = (((screenW - 8) / 7) * 1.45).clamp(76.0, 112.0);
-    final firstWeekdaySun0 = DateTime(year, month + 1, 1).weekday % 7;
-    final total = firstWeekdaySun0 + daysInMonth;
-    final cells = <Widget>[];
-    final observances = c.prefs.observances.where((o) => o.enabled && o.tithis.isNotEmpty).toList();
-    final marksForLegend = <String, (String, Tone, String)>{};
-    final thisMonth = <(int, String)>[];
-
-    for (var i = 0; i < total; i++) {
-      if (i < firstWeekdaySun0) {
-        cells.add(Expanded(child: SizedBox(height: cellH + 4)));
-        continue;
+    int selMs;
+    final keep = _selMs;
+    if (keep != null) {
+      final sd = Tithi.local(keep);
+      if (sd.year == year && sd.month == month + 1) {
+        selMs = keep;
+      } else {
+        selMs = firstMs;
       }
-      final day = i - firstWeekdaySun0 + 1;
-      final cellMs = DateTime(year, month + 1, day, 12).millisecondsSinceEpoch;
-      final basisMs = c.basisMoment(cellMs);
-      final tithi = t.at(basisMs)[0];
-      final isToday = nowIst.year == year && nowIst.month == month + 1 && nowIst.day == day;
-      final isPast = cellMs < now - 86400000;
-      final marks = Festivals.instance.forDay(cellMs, lat, lon, basisMs);
-      final pradosham = marks.any((m) => m.id == 'BULL');
-      final shown = marks.take(2).toList();
+    } else if (year == nowYear && month == nowMonth) {
+      selMs = Tithi.utcMs(nowYear, nowLocal.month, nowLocal.day, 0, 0) - istOffsetMs;
+    } else {
+      selMs = firstMs;
+    }
+    final selLocal = Tithi.local(selMs);
+    final selSunrise = t.sunriseFor(selMs, c.lat, c.lon);
+    final selSunset = t.sunsetFor(selMs, c.lat, c.lon);
+    final selMarks = _marks(selMs);
+    final selTithi = t.tithiAt(selSunset);
+    final selNak = t.nakshatraAt(selSunset);
+    final selMd = Festivals.instance.monthAndDay(selSunrise, c.lat, c.lon);
 
-      cells.add(
-        Expanded(
-          child: GestureDetector(
-            key: ValueKey('cal_day_$day'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () => showPanchangamSheet(context, c, cellMs),
-            child: Container(
-              height: cellH,
-              margin: const EdgeInsets.all(2),
-              padding: const EdgeInsets.fromLTRB(6, 6, 6, 5),
-              decoration: BoxDecoration(
-                color: pradosham ? p.patinaPale : p.cardBg,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: isToday ? p.goldDeep : p.line,
-                  width: isToday ? 2 : 1,
+    // Highlights: every day with a mark worth showing in the list.
+    final highlights = <(int, Mark)>[];
+    for (var d = 0; d < daysInMonth; d++) {
+      final ms = firstMs + d * 86400000;
+      for (final m in _marks(ms)) {
+        if (m.major || m.id == 'EKADASI' || m.id == 'BULL' || m.id == 'MOON_FULL' || m.id == 'MOON_NEW') {
+          highlights.add((ms, m));
+        }
+      }
+    }
+
+    final rows = <List<int?>>[];
+    var day = 1;
+    for (var week = 0; week < 6 && day <= daysInMonth; week++) {
+      final row = List<int?>.filled(7, null);
+      for (var wd = 0; wd < 7; wd++) {
+        if (week == 0 && wd < firstWeekday) continue;
+        if (day > daysInMonth) break;
+        row[wd] = day;
+        day++;
+      }
+      rows.add(row);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // ----------------------------------------------------------- header
+        Padding(
+          padding: const EdgeInsets.fromLTRB(0, 4, 0, 8),
+          child: Row(
+            children: [
+              _ArrowButton(icon: Icons.chevron_left_rounded, key: const ValueKey('cal_prev'), onTap: () => _shift(-1)),
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      '${gregMonths[month]} $year',
+                      style: displayStyle(32, color: p.ink, height: 1.0),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$solarLabel · ${tamilMonthsTamil[t.monthAt(t.sunriseFor(firstMs, c.lat, c.lon))]}',
+                      style: tamilStyle(12.5, color: p.inkSoft),
+                    ),
+                  ],
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    '$day',
-                    textAlign: TextAlign.end,
-                    style: monoStyle(13, weight: FontWeight.bold, color: isPast ? p.inkSoft : p.ink, height: 1.2),
+              _ArrowButton(icon: Icons.chevron_right_rounded, key: const ValueKey('cal_next'), onTap: () => _shift(1)),
+            ],
+          ),
+        ),
+        if (year != nowYear || month != nowMonth)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Center(
+              child: GhostButton(
+                'Back to today',
+                key: const ValueKey('cal_today'),
+                dense: true,
+                onTap: () {
+                  c.calYear = null;
+                  c.calMonth = null;
+                  setState(() => _selMs = todayStart);
+                  c.shiftCalendarMonth(0);
+                },
+              ),
+            ),
+          ),
+        Row(
+          children: [
+            for (final wd in weekdayShortSunFirst)
+              Expanded(
+                child: Center(
+                  child: Text(
+                    wd.substring(0, 1),
+                    style: labelStyle(11.5, color: wd == 'Sun' ? p.vermilion : p.inkSoft, strong: true),
                   ),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.bottomLeft,
-                      child: Row(
-                        children: [
-                          for (final m in shown)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 3),
-                              child: CalendarGlyphIcon(
-                                m.id,
-                                color: _toneColor(p, m.tone),
-                                size: m.major ? 15 : 12,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        SurfaceCard(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            children: [
+              for (final row in rows)
+                Row(
+                  children: [
+                    for (final d in row)
+                      Expanded(
+                        child: d == null
+                            ? const SizedBox(height: 70)
+                            : _DayCell(
+                                day: d,
+                                tithiCode: tithiShort(t.tithiAt(t.sunsetFor(firstMs + (d - 1) * 86400000, c.lat, c.lon))),
+                                events: _marks(firstMs + (d - 1) * 86400000),
+                                selected: d == selLocal.day,
+                                isToday: d == today.day && selLocal.month == today.month && selLocal.year == today.year && today.year == nowYear && today.month == nowLocal.month,
+                                onTap: () => setState(() => _selMs = firstMs + (d - 1) * 86400000),
                               ),
-                            ),
-                        ],
                       ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // ------------------------------------------------- selected day card
+        SurfaceCard(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                '${weekdayEnglishSunFirst[selLocal.weekday % 7]}, ${selLocal.day} ${gregMonths[selLocal.month - 1]}',
+                style: displayStyle(24, color: p.ink, height: 1.05),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                '${tamilMonths[selMd.$1]} ${selMd.$2} · ${tamilMonthsTamil[selMd.$1]} ${selMd.$2}',
+                style: tamilStyle(12.5, color: p.inkSoft),
+              ),
+              const SizedBox(height: 8),
+              LedgerRow(
+                label: 'Tithi',
+                value: t.label(selTithi),
+                sub: '${t.scriptName(selTithi)} · at sunset',
+                valueColor: p.ink,
+                dense: true,
+              ),
+              LedgerRow(
+                label: 'Nakshatra',
+                value: '${nakshatraNames[selNak]} · pada ${t.nakshatraPadaAt(selSunset)}',
+                sub: nakshatraScript(selNak),
+                dense: true,
+              ),
+              LedgerRow(
+                label: 'Sun',
+                value: '${hm(t.sunriseFor(selMs, c.lat, c.lon))} → ${hm(selSunset)}',
+                dense: true,
+              ),
+              if (selMarks.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 7,
+                  children: [
+                    for (final m in selMarks)
+                      Pill(
+                        m.name,
+                        tone: m.tone == Tone.festival
+                            ? 'gold'
+                            : (m.tone == Tone.fast ? 'teal' : (m.tone == Tone.moon ? 'indigo' : 'bad')),
+                        icon: festivalIcon(m.id),
+                        dense: true,
+                        fontSize: 11.5,
+                      ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: PrimaryButton(
+                      'Full panchangam',
+                      key: const ValueKey('cal_open_day'),
+                      icon: Icons.menu_book_rounded,
+                      height: 44,
+                      onTap: () => showPanchangamSheet(context, c, dayMs: selMs),
                     ),
                   ),
                 ],
               ),
-            ),
+            ],
           ),
         ),
-      );
 
-      // Month list + legend bookkeeping (same order as the original loop).
-      for (final m in marks) {
-        final key = '${m.id}|${m.name}';
-        if (!marksForLegend.containsKey(key)) {
-          marksForLegend[key] = (m.id, m.tone, m.name);
-        }
-      }
-      Mark? major;
-      for (final m in marks) {
-        if (m.major) {
-          major = m;
-          break;
-        }
-      }
-      if (major != null) {
-        thisMonth.add((day, major.name));
-      } else {
-        for (final o in observances) {
-          if (o.matches(tithi)) {
-            thisMonth.add((day, o.name));
-            break;
-          }
-        }
-      }
-    }
-    while (cells.length % 7 != 0) {
-      cells.add(Expanded(child: SizedBox(height: cellH + 4)));
-    }
-    final rows = <Widget>[];
-    for (var i = 0; i < cells.length; i += 7) {
-      rows.add(Row(children: cells.sublist(i, i + 7)));
-    }
-
-    final out = <Widget>[
-      header,
-      weekdays,
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Column(children: rows),
-      ),
-    ];
-
-    if (thisMonth.isNotEmpty) {
-      out.add(Padding(
-        padding: const EdgeInsets.fromLTRB(8, 16, 0, 6),
-        child: Text('THIS MONTH', style: monoStyle(9.5, weight: FontWeight.bold, em: 0.1, color: p.goldDeep)),
-      ));
-      for (final e in thisMonth) {
-        out.add(Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Row(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: Text('${two(e.$1)}  ${monthShortUpper(month)}', style: monoStyle(10, color: p.inkSoft)),
-              ),
-              Flexible(child: Text(e.$2, style: sansStyle(13.5, color: p.ink))),
-            ],
-          ),
-        ));
-      }
-    }
-
-    if (marksForLegend.isNotEmpty) {
-      out.add(Padding(
-        padding: const EdgeInsets.fromLTRB(8, 20, 0, 6),
-        child: Text('LEGEND', style: monoStyle(9.5, weight: FontWeight.bold, em: 0.1, color: p.inkSoft)),
-      ));
-      const order = [Tone.festival, Tone.moon, Tone.fast, Tone.star];
-      final entries = marksForLegend.values.toList()
-        ..sort((a, b) {
-          final c1 = order.indexOf(a.$2).compareTo(order.indexOf(b.$2));
-          return c1 != 0 ? c1 : a.$3.compareTo(b.$3);
-        });
-      for (final e in entries) {
-        out.add(Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-          child: Row(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: CalendarGlyphIcon(e.$1, color: _toneColor(p, e.$2), size: 15),
-              ),
-              Flexible(child: Text(e.$3, style: sansStyle(12.5, color: p.inkSoft))),
-            ],
-          ),
-        ));
-      }
-    }
-
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: out);
+        // --------------------------------------------------------- highlights
+        SectionHead(
+          title: 'This month',
+          subtitle: highlights.isEmpty ? 'Quiet month — no festivals marked.' : '${highlights.length} observances and festivals',
+          padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
+        ),
+        SurfaceCard(
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+          child: highlights.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Text('A quiet month in the calendar.', style: sansStyle(13, color: p.inkSoft)),
+                )
+              : Column(
+                  children: [
+                    for (var i = 0; i < highlights.length; i++) ...[
+                      _HighlightRow(
+                        ms: highlights[i].$1,
+                        mark: highlights[i].$2,
+                        p: p,
+                        onTap: () {
+                          setState(() => _selMs = highlights[i].$1);
+                          showPanchangamSheet(context, c, dayMs: highlights[i].$1);
+                        },
+                      ),
+                      if (i < highlights.length - 1) Divider(height: 1, thickness: 1, color: p.line),
+                    ],
+                  ],
+                ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 14,
+          runSpacing: 6,
+          children: [
+            _LegendDot(p: p, color: p.gold, label: 'Festival'),
+            _LegendDot(p: p, color: p.patina, label: 'Fast'),
+            _LegendDot(p: p, color: p.indigo, label: 'Moon day'),
+            _LegendDot(p: p, color: p.vermilion, label: 'Star day'),
+          ],
+        ),
+        const SizedBox(height: 8),
+        InfoNote(
+          'Month grid marks: festival dots in gold, fasts in teal, Purnima/Amavasya in indigo and star days in vermilion. Every day is computed from the live ephemeris, so moving forward and back always recalculates.',
+          margin: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+        ),
+      ],
+    );
   }
+}
 
-  Widget _arrow(Palette p, bool left, VoidCallback onTap) => GestureDetector(
-        key: ValueKey(left ? 'cal_prev' : 'cal_next'),
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Transform.rotate(
-            angle: left ? math.pi / 2 : -math.pi / 2,
-            child: GlyphIcon(GlyphKind.chevron, color: p.inkSoft, size: 24),
+class _ArrowButton extends StatelessWidget {
+  const _ArrowButton({super.key, required this.icon, required this.onTap});
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(color: p.cardBg, shape: BoxShape.circle, border: Border.all(color: p.line)),
+        child: Icon(icon, color: p.ink, size: 22),
+      ),
+    );
+  }
+}
+
+class _DayCell extends StatelessWidget {
+  const _DayCell({
+    required this.day,
+    required this.tithiCode,
+    required this.events,
+    required this.selected,
+    required this.isToday,
+    required this.onTap,
+  });
+
+  final int day;
+  final String tithiCode;
+  final List<Mark> events;
+  final bool selected;
+  final bool isToday;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final marks = events.take(3).toList();
+    return GestureDetector(
+      key: ValueKey('cal_day_$day'),
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        height: 68,
+        margin: const EdgeInsets.all(1.5),
+        padding: const EdgeInsets.fromLTRB(6, 5, 5, 5),
+        decoration: BoxDecoration(
+          color: selected ? p.night : (isToday ? p.goldPale.withValues(alpha: p.dark ? 0.35 : 0.7) : Colors.transparent),
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(
+            color: selected ? p.night : (isToday ? p.gold : Colors.transparent),
+            width: 1.2,
           ),
         ),
-      );
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$day',
+              style: displayStyle(18, color: selected ? p.onNight : p.ink, height: 1.0),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              tithiCode,
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+              softWrap: false,
+              style: sansStyle(8.5, color: selected ? p.nightSoft : p.inkSoft, weight: FontWeight.w600),
+            ),
+            const Spacer(),
+            Row(
+              children: [
+                for (final m in marks)
+                  Container(
+                    width: 5,
+                    height: 5,
+                    margin: const EdgeInsets.only(right: 3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: selected ? p.saffron : toneColor(p, m.tone),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HighlightRow extends StatelessWidget {
+  const _HighlightRow({required this.ms, required this.mark, required this.p, required this.onTap});
+  final int ms;
+  final Mark mark;
+  final Palette p;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = Tithi.local(ms);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 34,
+              child: Column(
+                children: [
+                  Text('${d.day}', style: displayStyle(21, color: p.ink, height: 1.0)),
+                  Text(weekdayShort[d.weekday - 1], style: sansStyle(9.5, color: p.inkSoft, weight: FontWeight.w600)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(color: p.softFor(mark.tone == Tone.fast ? 'teal' : (mark.tone == Tone.moon ? 'indigo' : (mark.tone == Tone.star ? 'bad' : 'gold'))), shape: BoxShape.circle),
+              child: Icon(
+                festivalIcon(mark.id),
+                size: 16,
+                color: toneColor(p, mark.tone),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                mark.name,
+                style: sansStyle(14, color: p.ink, weight: mark.major ? FontWeight.w700 : FontWeight.w500),
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, size: 18, color: p.inkSoft),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({required this.p, required this.color, required this.label});
+  final Palette p;
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 5),
+        Text(label, style: sansStyle(11, color: p.inkSoft, weight: FontWeight.w500)),
+      ],
+    );
+  }
 }

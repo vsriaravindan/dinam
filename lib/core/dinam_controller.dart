@@ -1,18 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' as math;
 
-import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 
 import 'dinam_platform.dart';
+import 'jyotisha.dart';
 import 'models.dart';
 import 'prefs_store.dart';
-import 'rasi_palan.dart';
 import 'tithi.dart';
 
 /// The single source of truth for the app: persisted preferences, loaded
-/// tables, the current tab and every action that changes them.
+/// ephemeris, the current tab/overlay and every action that changes them.
 class DinamController extends ChangeNotifier {
   DinamController({
     required this.platform,
@@ -30,10 +29,17 @@ class DinamController extends ChangeNotifier {
   PrefsData prefs = PrefsData();
   bool loaded = false;
   List<(String, double, double)> places = const [];
+  List<String> placeStates = const [];
 
+  /// 0 Today · 1 Calendar · 2 Jathagam · 3 Vratham · 4 More.
   int tab = 0;
-  bool aboutOpen = false;
-  bool rasiOpen = false;
+
+  /// '' or one of 'rasi', 'about', 'shraddham', 'muhurta'.
+  String overlay = '';
+
+  /// Rasi highlighted when the Gochara screen opens from a card.
+  int? focusRasi;
+
   int tabDirection = 0;
   int? calYear;
   int? calMonth;
@@ -45,6 +51,8 @@ class DinamController extends ChangeNotifier {
   bool splashShown = false;
 
   String? _filesDir;
+  BirthChart? _chart;
+  int _chartKey = 0;
 
   int get nowMs => _clock().millisecondsSinceEpoch;
   DateTime get now => _clock();
@@ -54,10 +62,40 @@ class DinamController extends ChangeNotifier {
   double get lon => prefs.lon;
 
   bool get hasBirth => prefs.birthMs != 0 && prefs.natalMoon >= 0;
+  bool get aboutOpen => overlay == 'about';
+  bool get rasiOpen => overlay == 'rasi';
+  bool get shraddhamOpen => overlay == 'shraddham';
+  bool get muhurtaOpen => overlay == 'muhurta';
 
   int basisMoment(int ms) => prefs.tithiBasis == 'sunrise'
       ? Tithi.instance.sunriseFor(ms, lat, lon)
       : Tithi.instance.sunsetFor(ms, lat, lon);
+
+  /// The birth chart, recomputed only when birth details change.
+  BirthChart? get birthChart {
+    if (!hasBirth) return null;
+    final usePlace = prefs.birthLat != 0 || prefs.birthLon != 0;
+    final blat = usePlace ? prefs.birthLat : lat;
+    final blon = usePlace ? prefs.birthLon : lon;
+    final key = Object.hash(prefs.birthMs, blat, blon);
+    if (_chart == null || key != _chartKey) {
+      _chart = BirthChart.compute(
+        birthMs: prefs.birthMs,
+        lat: blat,
+        lon: blon,
+        place: prefs.birthPlace,
+      );
+      _chartKey = key;
+    }
+    return _chart;
+  }
+
+  /// Gochara reading for the user's Moon sign (or today's Moon before birth
+  /// details are saved).
+  GocharaReading get todayReading {
+    final rasi = prefs.natalMoon >= 0 ? prefs.natalMoon : Tithi.instance.moonSignAt(nowMs);
+    return GocharaReading.forRasi(rasi, nowMs);
+  }
 
   Future<void> load() async {
     try {
@@ -72,28 +110,28 @@ class DinamController extends ChangeNotifier {
     try {
       final raw = await _bundle.loadString('assets/data/places.json');
       final arr = (jsonDecode(raw) as Map<String, dynamic>)['places'] as List<dynamic>;
-      places = arr
-          .map((e) => (
-                (e as List<dynamic>)[0] as String,
-                ((e)[1] as num).toDouble(),
-                ((e)[2] as num).toDouble(),
-              ))
-          .toList();
+      final list = <(String, double, double)>[];
+      final states = <String>[];
+      for (final e in arr) {
+        final row = e as List<dynamic>;
+        list.add((row[0] as String, (row[1] as num).toDouble(), (row[2] as num).toDouble()));
+        states.add(row.length > 3 ? row[3] as String : 'India');
+      }
+      places = list;
+      placeStates = states;
     } catch (_) {
       places = const [
         ('Dindigul', 10.3624, 77.9695),
-        ('Karur', 10.9601, 78.0766),
         ('Chennai', 13.0827, 80.2707),
         ('Madurai', 9.9252, 78.1198),
         ('Coimbatore', 11.0168, 76.9558),
+        ('Tiruchirappalli', 10.7905, 78.7047),
+        ('Salem', 11.6643, 78.1460),
       ];
+      placeStates = const ['Tamil Nadu', 'Tamil Nadu', 'Tamil Nadu', 'Tamil Nadu', 'Tamil Nadu', 'Tamil Nadu'];
     }
-    try {
-      RasiPalan.instance.loadText(await _bundle.loadString('assets/data/rasi_palan.txt'));
-    } catch (_) {}
     loaded = true;
     notifyListeners();
-    // Same background work the original starts in onCreate.
     await _save(notify: false);
     unawaited(platform.scheduleJobs());
     unawaited(platform.evaluateNow());
@@ -125,9 +163,19 @@ class DinamController extends ChangeNotifier {
     await _save();
   }
 
+  Future<void> setThemeMode(String mode) async {
+    prefs.themeMode = mode;
+    await _save();
+  }
+
   // ------------------------------------------------------------- location
   Future<void> toggleBasis() async {
     prefs.tithiBasis = prefs.tithiBasis == 'sunrise' ? 'sunset' : 'sunrise';
+    await _save();
+  }
+
+  Future<void> setBasis(String basis) async {
+    prefs.tithiBasis = basis;
     await _save();
   }
 
@@ -147,6 +195,8 @@ class DinamController extends ChangeNotifier {
     required String isoDate,
     required String hhmm,
     required String place,
+    double? birthLat,
+    double? birthLon,
   }) async {
     prefs.birthMs = birthMs;
     prefs.natalMoon = natalMoon;
@@ -155,6 +205,9 @@ class DinamController extends ChangeNotifier {
     prefs.birthDate = isoDate;
     prefs.birthTime = hhmm;
     prefs.birthPlace = place.trim().isEmpty ? 'Custom' : place;
+    prefs.birthLat = birthLat ?? 0;
+    prefs.birthLon = birthLon ?? 0;
+    _chart = null;
     await _save();
     unawaited(platform.scheduleJobs());
     unawaited(platform.checkChandraNow());
@@ -228,10 +281,11 @@ class DinamController extends ChangeNotifier {
   Future<void> wipeAll() async {
     prefs = PrefsData();
     tab = 0;
-    aboutOpen = false;
-    rasiOpen = false;
+    overlay = '';
+    focusRasi = null;
     calYear = null;
     calMonth = null;
+    _chart = null;
     await store.wipeFiles();
     await _save();
   }
@@ -246,28 +300,24 @@ class DinamController extends ChangeNotifier {
       tabDirection = 0;
     }
     tab = i;
-    aboutOpen = false;
-    rasiOpen = false;
+    overlay = '';
     notifyListeners();
   }
 
-  void openAbout() {
-    aboutOpen = true;
-    rasiOpen = false;
+  void openOverlay(String name, {int? rasi}) {
+    overlay = name;
+    focusRasi = rasi;
     tabDirection = 0;
     notifyListeners();
   }
 
-  void openRasi() {
-    rasiOpen = true;
-    aboutOpen = false;
-    tabDirection = 0;
-    notifyListeners();
-  }
+  void openAbout() => openOverlay('about');
+
+  void openRasi({int? rasi}) => openOverlay('rasi', rasi: rasi);
 
   void closeOverlay() {
-    aboutOpen = false;
-    rasiOpen = false;
+    overlay = '';
+    focusRasi = null;
     notifyListeners();
   }
 
@@ -291,23 +341,6 @@ class DinamController extends ChangeNotifier {
     moonSweepDone = true;
   }
 
-  /// `(luminosity 0..1, waning)` at [momentMs] from the running tithi.
-  (double, bool) moonPhaseAt(int momentMs) {
-    final th = Tithi.instance.at(momentMs);
-    final n = th[0];
-    final start = th[1] * 60000;
-    final end = th[2] * 60000;
-    double travelled;
-    if (end > start) {
-      travelled = ((momentMs - start) / (end - start)).clamp(0.0, 1.0);
-    } else {
-      travelled = 0.5;
-    }
-    final tau = (n - 1) + travelled;
-    final k = (1.0 - _cosDeg(12.0 * tau)) / 2.0;
-    return (k, n > 15);
-  }
-
-  static double _cosDeg(double degrees) =>
-      math.cos(degrees * 3.141592653589793 / 180.0);
+  /// `(luminosity 0..1, waning)` at [momentMs] from the Moon-Sun elongation.
+  (double, bool) moonPhaseAt(int momentMs) => Tithi.instance.moonPhaseAt(momentMs);
 }

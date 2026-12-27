@@ -108,6 +108,9 @@ class _BirthFormState extends State<_BirthForm> {
     final moon = _rasi > 0 ? _rasi - 1 : t.moonSignAt(ms);
     final star = _nak > 0 ? _nak - 1 : t.nakshatraAt(ms);
     final place = _place.currentState?.name() ?? c.prefs.birthPlace;
+    final bLat = _place.currentState?.lat();
+    final bLon = _place.currentState?.lon();
+    final usePicked = bLat != null && bLon != null && (bLat != 0 || bLon != 0);
     c.saveBirth(
       birthMs: ms,
       natalMoon: moon,
@@ -116,6 +119,8 @@ class _BirthFormState extends State<_BirthForm> {
       isoDate: '${yy.toString().padLeft(4, '0')}-${two(mo)}-${two(dd)}',
       hhmm: '${two(hh)}:${two(mm)}',
       place: place,
+      birthLat: usePicked ? bLat : c.prefs.birthLat != 0 ? c.prefs.birthLat : c.lat,
+      birthLon: usePicked ? bLon : c.prefs.birthLon != 0 ? c.prefs.birthLon : c.lon,
     );
     c.askNotifications(force: true);
   }
@@ -152,9 +157,16 @@ class _BirthFormState extends State<_BirthForm> {
           key: _place,
           controller: c,
           initialName: c.prefs.birthPlace,
-          lat0: 0,
-          lon0: 0,
+          lat0: c.prefs.birthLat != 0 ? c.prefs.birthLat : c.lat,
+          lon0: c.prefs.birthLon != 0 ? c.prefs.birthLon : c.lon,
           withCoords: false,
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 6),
+          child: Text(
+            'Place of birth sets the Lagna. Search the town or district and pick it from the list.',
+            style: sansStyle(11.5, color: p.inkSoft, height: 1.3),
+          ),
         ),
         formLabel(p, 'Chandra rasi (if known)'),
         DinamDropdown(

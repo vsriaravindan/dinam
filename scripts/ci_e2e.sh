@@ -52,7 +52,7 @@ for attempt in 1 2 3; do
   n=$(ls artifacts/screenshots 2>/dev/null | wc -l)
   echo "=== attempt $attempt exit=$code screenshots=$n at $(date -u +%H:%M:%S) ===" | tee -a artifacts/integration-test.txt
   adb logcat -d > "artifacts/logcat-test-attempt$attempt.txt"
-  if [ "$code" -eq 0 ] && [ "$n" -ge 28 ]; then
+  if [ "$code" -eq 0 ] && [ "$n" -ge 38 ]; then
     echo "E2E_OK attempt=$attempt screenshots=$n" | tee -a artifacts/integration-test.txt
     break
   fi
@@ -102,8 +102,8 @@ if ! grep -q "dinam_state.json" artifacts/app-files.txt; then
   code=1
 fi
 n=$(ls artifacts/screenshots 2>/dev/null | wc -l)
-if [ "$n" -lt 28 ]; then
-  echo "expected 30 screenshots, found $n" | tee -a artifacts/integration-test.txt
+if [ "$n" -lt 38 ]; then
+  echo "expected 40 screenshots, found $n" | tee -a artifacts/integration-test.txt
   code=1
 fi
 if grep -qE "FATAL EXCEPTION|Fatal signal|Process: app\.dinam\.calendar.*died" artifacts/logcat-test-attempt*.txt artifacts/logcat.txt; then

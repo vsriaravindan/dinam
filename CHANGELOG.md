@@ -1,5 +1,75 @@
 # Changelog
 
+## [2.0.0] — 2026-12-27
+
+Major rebuild: live Swiss Ephemeris calculations, full jathagam, computed
+gochara and a new interface. Offline and no INTERNET permission, as before.
+
+### Added
+
+- **Live astronomy engine** — true sidereal longitudes (Lahiri ayanamsa) for
+  nine grahas sampled every 6 hours from 1900 to 2150, built with Swiss
+  Ephemeris (`tools/gen_ephemeris.py`). Tithi, nakshatra, yoga, karana,
+  Tamil month, lagna and all transits are computed from it; none rely on
+  pre-baked lookup rows any more.
+- **Jathagam tab** — Rasi (D1) and Navamsa (D9) South Indian charts, nine
+  grahas with degree, nakshatra pada, house and dignity, lagna lord, panchanga
+  at birth, Kuja dosha, janma nakshatra day, Vimshottari dasha in three
+  levels (maha / antar / pratyantar) with running period and progress,
+  Sade Sati / Ashtama Sani, Peyarchi, Chandra Ashtamam, Sarvashtakavarga and
+  Bhinnashtakavarga.
+- **Gochara for all 12 rasis** for any day, computed from classical
+  favourable-house rules, with an explained weighted 1–5 score, positives,
+  cautions, and the per-graha workings. Replaces the printed 2025–2027 rasi
+  palan words, which ran out after 2027.
+- **Muhurta** — good windows for the day (good Gowri periods plus Abhijit and
+  Brahma muhurta, minus Rahu kalam / Yamagandam / Kuligai), avoid list and
+  full day/night Gowri panchangam; browse previous/next day.
+- **More tab** — tools (Shraddham, Muhurta, Gochara, Vratham), preferences
+  (location, panchangam basis, appearance, alerts) and About & sources.
+- **New interface** — palm-leaf paper and midnight-indigo palette, Instrument
+  Serif display with Tamil script alongside the transliteration, moon-phase
+  discs, floating navigation, bottom sheets for panchangam and day details.
+- 6,540 Indian places (GeoNames) including districts and states, searched by
+  name or state.
+- Panchangam sheet now reads at sunrise or sunset in place, lists good
+  windows, and stays available from every calendar day and the week strip.
+
+### Changed
+
+- Today opens with a live tithi hero (moon disc, paksha, progressing tithi),
+  seven-day strip, full panchangam card, personalised gochara card, quick
+  tools and next observance.
+- Calendar marks festivals, fasts, moon days and star days; highlights list
+  festivals and observances; selected day card opens the full panchangam.
+- Shraddham moved into More (overlay) with the same vriddhi / kshaya rules.
+- Vratham wallpapers and background alarms carried forward on the new
+  ephemeris; Kotlin receivers read `tithi.json` / `moon.json` generated from
+  the same longitudes.
+- Release build shrinks lint checks off (AGP lint-vital crash), as in 1.1.1.
+
+### Fixed
+
+- Rasi palan no longer stops at 2027 or falls back to a word pool.
+- Ephemeris range extended from 1950–2100 to 1900–2150.
+- Birth place coordinates are stored with birth details, so the Lagna is
+  computed for the place of birth rather than the current location.
+- Place search ranks exact and short matches first, so typing "Chen" finds
+  Chennai rather than a long list of villages.
+- Applying a wallpaper no longer recreates the Activity (colorMode in
+  configChanges), carried over from 1.1.1.
+
+### Verification
+
+- `flutter analyze`: 0 issues.
+- `flutter test test/`: 67 tests (21 engine against PyJHora references,
+  29 core, 9 controller, 8 widget).
+- `python tools/gen_ephemeris.py` interpolation error ≤ 0.0058°.
+- Android 34 emulator e2e via GitHub Actions: 40 rendered checkpoint PNGs in
+  `shots/e2e/`; real WallpaperManager apply/restore; alarm receivers present;
+  normal launch writes `dinam_state.json`.
+- Release APK signed with the local debug key; no INTERNET permission.
+
 ## [1.1.1] — 2026-12-27
 
 From-scratch rebuild of Dinam 1.1.1 for Android in Flutter, verified against
