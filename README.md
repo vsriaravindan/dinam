@@ -19,7 +19,28 @@ affiliated with or endorsed by the original author. See
 | Android | minSdk 26, targetSdk 35, compileSdk 36 |
 | Permissions | `SET_WALLPAPER`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `READ_MEDIA_IMAGES`, `READ_EXTERNAL_STORAGE` (≤ API 32) — **no `INTERNET`** |
 | Data | Shipped tables, 1950–2100 (tithi, nakshatra, yoga, Moon sign, grahas); all state stays on the device |
-| Tests | 43 Dart tests (`flutter test test/`), 1 on-emulator integration flow (30 screenshots) |
+| Tests | 43 Dart tests (`flutter test test/`), 1 on-emulator integration flow (30 rendered checkpoint PNGs) |
+
+[![android-e2e](https://github.com/vsriaravindan/dinam/actions/workflows/android-e2e.yml/badge.svg)](https://github.com/vsriaravindan/dinam/actions/workflows/android-e2e.yml)
+
+## Verification
+
+| Check | Result |
+| --- | --- |
+| `flutter analyze` | 0 issues |
+| `flutter test test/` | **43/43 passed** — 26 core, 9 controller, 8 widget tests |
+| `flutter build apk --release` | 50.8 MB; sha256 `b9487bf71acdd652b3d13b6ba8f78a49deeb6aef56000d02dad107aabfcd276d` |
+| Release manifest | `app.dinam.calendar`, version 1.1.1 (3), minSdk 26, targetSdk 35, **no `INTERNET` permission** |
+| CI `unit` job | green — [run 52072674402](https://github.com/vsriaravindan/dinam/actions/runs/52072674402) |
+| CI `e2e` job (Android API 34 emulator) | green — [run 52072674402](https://github.com/vsriaravindan/dinam/actions/runs/52072674402); 30 checkpoint captures in [`shots/e2e/`](shots/e2e); real `WallpaperManager` apply + restore; `dinam_state.json` written by the normal app launch (`normal-launch-device-screencap.png`); both daily alarms (`DailyReceiver`, `ChandraAlertReceiver`) registered in `dumpsys alarm` |
+| Local emulator smoke (Android 11, release APK) | installed and read: Today tab, panchangam sheet, dark theme and birth-details dialog |
+
+Checkpoint captures from the API 34 emulator run (rendered by the app during
+the integration flow, 1080×2400):
+
+| Today | Calendar | Chart | Rasi phala |
+| --- | --- | --- | --- |
+| ![Today](shots/e2e/01_home_today.png) | ![Calendar](shots/e2e/14_calendar.png) | ![Chart](shots/e2e/25_chart_filled.png) | ![Rasi phala](shots/e2e/27_rasi_phala.png) |
 
 ## What is in it
 
@@ -170,7 +191,8 @@ flutter test test/ --reporter expanded
   rendering exception.
 - `integration_test/app_flows_test.dart`: the same journey on a real Android
   API 34 emulator (GitHub Actions), including a real `WallpaperManager`
-  apply/restore, producing 30 screenshots in `artifacts/screenshots/`.
+  apply/restore, producing 30 rendered checkpoint PNGs (also uploaded as
+  `artifacts/screenshots/`).
 
 See [`docs/TESTING.md`](docs/TESTING.md) for the CI workflow and checkpoints.
 
