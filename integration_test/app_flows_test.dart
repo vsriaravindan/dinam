@@ -139,6 +139,13 @@ void main() {
       await settle();
     }
 
+    Future<void> scrollTop() async {
+      await withTimeout(tester.drag(find.byType(Scrollable).first, const Offset(0, 4000)), 'scroll top 1', seconds: 15);
+      await settle();
+      await withTimeout(tester.drag(find.byType(Scrollable).first, const Offset(0, 4000)), 'scroll top 2', seconds: 15);
+      await settle();
+    }
+
     Future<void> tapText(String text) async {
       final f = find.text(text);
       await withTimeout(tester.ensureVisible(f.last), 'ensureVisible $text', seconds: 15);
@@ -290,6 +297,7 @@ void main() {
     expect(c.prefs.birthPlace, 'Madurai');
     expect(find.text('Rasi · D1'), findsOneWidget);
     expect(find.textContaining('Meera · 15-08-1990'), findsOneWidget);
+    await scrollTop();
     await shot('13_jathagam_chart');
     await withTimeout(tester.ensureVisible(find.text('Grahas')), 'ensureVisible Grahas', seconds: 15);
     await settle();
@@ -304,8 +312,7 @@ void main() {
     await tapKey('chart_rasi');
 
     // Dasha.
-    await withTimeout(tester.ensureVisible(find.byKey(const ValueKey('jtab_1'))), 'ensureVisible dasha tab', seconds: 15);
-    await settle();
+    await scrollTop();
     await tapKey('jtab_1');
     expect(find.text('Running now'), findsOneWidget);
     expect(find.text('Vimshottari dasha'), findsOneWidget);
@@ -316,8 +323,7 @@ void main() {
     await shot('17_jathagam_dasha_expanded');
 
     // Transits.
-    await withTimeout(tester.ensureVisible(find.byKey(const ValueKey('jtab_2'))), 'ensureVisible transits tab', seconds: 15);
-    await settle();
+    await scrollTop();
     await tapKey('jtab_2');
     expect(find.text('Gochara for Rishabam'), findsOneWidget);
     expect(find.text('Sade Sati'), findsOneWidget);
@@ -341,8 +347,7 @@ void main() {
     expect(find.text('Jathagam'), findsWidgets);
 
     // Ashtakavarga.
-    await withTimeout(tester.ensureVisible(find.byKey(const ValueKey('jtab_3'))), 'ensureVisible AV tab', seconds: 15);
-    await settle();
+    await scrollTop();
     await tapKey('jtab_3');
     expect(find.text('Sarvashtakavarga'), findsOneWidget);
     await shot('22_jathagam_ashtakavarga');

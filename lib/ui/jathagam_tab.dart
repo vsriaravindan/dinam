@@ -432,11 +432,13 @@ class _JathagamTabState extends State<JathagamTab> {
               dense: true,
             ),
             if (windows.isNotEmpty)
-              for (final w in windows)
+              for (var wi = 0; wi < windows.length; wi++)
                 LedgerRow(
                   label: 'Ashtamam',
-                  value: '${_stamp(w.$1)} → ${_stamp(w.$2)}',
-                  sub: nowMs >= w.$1 && nowMs <= w.$2 ? 'In progress · Moon through the 8th' : 'Next window · Moon through the 8th',
+                  value: '${_stamp(windows[wi].$1)} → ${_stamp(windows[wi].$2)}',
+                  sub: nowMs >= windows[wi].$1 && nowMs <= windows[wi].$2
+                      ? 'In progress · Moon through the 8th'
+                      : (wi == 0 ? 'Next window · Moon through the 8th' : 'Following window · Moon through the 8th'),
                   valueColor: p.vermilion,
                   icon: Icons.warning_amber_rounded,
                   dense: true,

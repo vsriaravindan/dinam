@@ -56,9 +56,14 @@ class _CalendarTabState extends State<CalendarTab> {
     final firstMs = Tithi.utcMs(year, month + 1, 1, 0, 0) - istOffsetMs;
     final lastMs = firstMs + (daysInMonth - 1) * 86400000;
 
-    final smStart = tamilMonths[t.monthAt(t.sunriseFor(firstMs, c.lat, c.lon))];
-    final smEnd = tamilMonths[t.monthAt(t.sunriseFor(lastMs, c.lat, c.lon))];
+    final smStartIdx = t.monthAt(t.sunriseFor(firstMs, c.lat, c.lon));
+    final smEndIdx = t.monthAt(t.sunriseFor(lastMs, c.lat, c.lon));
+    final smStart = tamilMonths[smStartIdx];
+    final smEnd = tamilMonths[smEndIdx];
     final solarLabel = smStart == smEnd ? smStart : '$smStart – $smEnd';
+    final solarTamil = smStartIdx == smEndIdx
+        ? tamilMonthsTamil[smStartIdx]
+        : '${tamilMonthsTamil[smStartIdx]} – ${tamilMonthsTamil[smEndIdx]}';
 
     int selMs;
     final keep = _selMs;
@@ -125,7 +130,7 @@ class _CalendarTabState extends State<CalendarTab> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '$solarLabel · ${tamilMonthsTamil[t.monthAt(t.sunriseFor(firstMs, c.lat, c.lon))]}',
+                      '$solarLabel · $solarTamil',
                       style: tamilStyle(12.5, color: p.inkSoft),
                     ),
                   ],

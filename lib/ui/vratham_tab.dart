@@ -8,6 +8,7 @@ import '../core/formats.dart';
 import '../core/models.dart';
 import '../core/tithi.dart';
 import 'glyphs.dart';
+import 'kit.dart';
 import 'palette.dart';
 import 'widgets.dart';
 
@@ -79,7 +80,7 @@ class _VrathamTabState extends State<VrathamTab> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        SectionTitle('VRATHAM WALLPAPERS', accent: p.gold, palette: p),
+        const PageTitle(title: 'Vratham', subtitle: 'Wallpaper for the days you observe'),
         Stack(
           clipBehavior: Clip.none,
           children: [
