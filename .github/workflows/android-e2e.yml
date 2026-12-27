@@ -1,0 +1,95 @@
+name: android-e2e
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unit:
+    name: analyze + unit/widget tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.2'
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - name: Run unit, controller and widget tests
+        run: flutter test test/ --reporter expanded
+
+  e2e:
+    name: emulator e2e (Android api 34)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.2'
+          cache: true
+      - run: flutter pub get
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.lock', 'android/**/*.gradle*') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - name: Free runner disk for the emulator
+        run: |
+          # The emulator's userdata partition needs ~7 GB free at $HOME/.android/avd.
+          df -h / /home/runner
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
+            /usr/local/share/chromium /usr/share/swift /opt/hostedtoolcache/CodeQL \
+            /usr/local/lib/node_modules 2>/dev/null || true
+          sudo apt-get clean
+          df -h / /home/runner
+      - name: Build debug APK before booting the emulator
+        run: flutter build apk --debug
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run integration flow on Android emulator (api 34)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -no-metrics
+          disable-animations: true
+          script: |
+            bash -c 'set +e; mkdir -p artifacts/screenshots; : > artifacts/integration-test.txt; adb logcat -c >/dev/null 2>&1; rot() { adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 0; }; rot 2>/dev/null || true; bash scripts/capture_screenshots.sh 900 >> artifacts/screenshots.log 2>&1 & watcher=$!; timeout -k 10 720 bash -c "flutter test integration_test/app_flows_test.dart -d emulator-5554 >> artifacts/integration-test.txt 2>&1"; code=$?; touch artifacts/.test-done; wait $watcher; echo "=== flutter test exit=$code screenshots=$(ls artifacts/screenshots 2>/dev/null | wc -l) ===" | tee -a artifacts/integration-test.txt; adb exec-out screencap -p > artifacts/final-screen.png; adb logcat -d > artifacts/logcat.txt; adb shell dumpsys alarm > artifacts/alarms.txt 2>/dev/null; adb shell dumpsys wallpaper > artifacts/wallpaper.txt 2>/dev/null; adb shell run-as app.dinam.calendar ls -la files > artifacts/app-files.txt 2>&1; adb shell run-as app.dinam.calendar cat files/dinam_state.json > artifacts/dinam_state.json 2>&1; echo "--- alarms for Dinam ---" >> artifacts/checks.txt; grep -E "app.dinam.calendar|DailyReceiver|ChandraAlertReceiver" artifacts/alarms.txt >> artifacts/checks.txt 2>/dev/null; echo "--- app files ---" >> artifacts/checks.txt; cat artifacts/app-files.txt >> artifacts/checks.txt; echo "--- screenshots ---" >> artifacts/checks.txt; ls artifacts/screenshots >> artifacts/checks.txt; if grep -qE "FATAL EXCEPTION|Fatal signal|Process: app\.dinam\.calendar.*died" artifacts/logcat.txt; then echo "app crash detected in logcat" | tee -a artifacts/integration-test.txt; code=1; fi; tail -40 artifacts/integration-test.txt; exit $code'
+      - name: Dump emulator diagnostics on failure
+        if: failure()
+        run: |
+          mkdir -p artifacts
+          df -h / /home/runner > artifacts/df.txt || true
+          ls -la ~/.android/avd/ 2>/dev/null >> artifacts/df.txt || true
+      - name: Upload e2e artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artifacts
+          path: artifacts/
+          if-no-files-found: warn
