@@ -23,8 +23,29 @@ while [ "$(date +%s)" -lt "$deadline" ]; do
   for n in $names; do
     case "$seen" in *" $n "*) continue ;; esac
     seen="$seen$n "
-    adb exec-out screencap -p > "$out/$n.png" 2>/dev/null || true
-    echo "$(date -u +%H:%M:%S) captured screenshot $n"
+    png="$out/$n.png"
+    rm -f "$png" "$png.tmp"
+    # Prefer the PNG the integration test rendered in-app and wrote to
+    # files/e2e_shots/<name>.png (pulled through run-as on a debug build);
+    # it is guaranteed to show the app's real widget tree. Fall back to a raw
+    # device screencap when the file is not there.
+    ok=0
+    for _ in 1 2 3 4; do
+      adb exec-out run-as app.dinam.calendar cat "files/e2e_shots/$n.png" > "$png.tmp" 2>/dev/null
+      if [ -s "$png.tmp" ]; then
+        mv "$png.tmp" "$png"
+        ok=1
+        break
+      fi
+      sleep 0.2
+    done
+    rm -f "$png.tmp"
+    if [ "$ok" -eq 1 ]; then
+      echo "$(date -u +%H:%M:%S) captured in-app screenshot $n"
+    else
+      adb exec-out screencap -p > "$png" 2>/dev/null || true
+      echo "$(date -u +%H:%M:%S) captured device screencap $n"
+    fi
   done
   if adb logcat -d -s DINAM:I 2>/dev/null | grep -q 'DONE'; then
     # Give the last captured screenshot a moment to flush, then stop.

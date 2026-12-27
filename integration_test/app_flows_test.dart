@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:dinam/core/dinam_controller.dart';
 import 'package:dinam/core/dinam_platform.dart';
 import 'package:dinam/core/prefs_store.dart';
 import 'package:dinam/ui/home_shell.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -82,7 +84,29 @@ void main() {
 
   testWidgets('Dinam full flow on a real Android emulator', (tester) async {
     const e2e = MethodChannel('app.dinam/e2e');
+    final shotKey = GlobalKey();
     Future<void> shotLive(String name) async {
+      // 1) Render the current widget tree to a PNG inside the app and save it
+      //    to filesDir/e2e_shots/<name>.png. The host watcher pulls this file
+      //    through `adb exec-out run-as` when it sees the marker below, so
+      //    every checkpoint has a real rendered frame even if the emulator's
+      //    own screen is covered by a system dialog.
+      try {
+        final boundary = shotKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final dpr = MediaQuery.devicePixelRatioOf(shotKey.currentContext!);
+        final image = await boundary.toImage(pixelRatio: dpr);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        final dir = await getApplicationSupportDirectory();
+        final f = File('${dir.path}/e2e_shots/$name.png');
+        await f.parent.create(recursive: true);
+        await f.writeAsBytes(data!.buffer.asUint8List(), flush: true);
+      } catch (e) {
+        // ignore: avoid_print
+        print('DINAM_SHOT_CAPTURE_FAILED:$name:$e');
+      }
+      // 2) Log a marker for the host watcher (also takes a raw screencap as a
+      //    fallback when the in-app PNG could not be pulled).
       try {
         await e2e.invokeMethod<void>('log', 'SHOT:$name');
       } catch (_) {
@@ -147,11 +171,7 @@ void main() {
       store: MemoryPrefsStore(),
       clock: () => DateTime.utc(2026, 12, 27, 4, 30),
     );
-    tester.view.physicalSize = const Size(720, 1520);
-    tester.view.devicePixelRatio = 2.0;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(DinamApp(controller: c));
+    await tester.pumpWidget(RepaintBoundary(key: shotKey, child: DinamApp(controller: c)));
     // Let the tables load and the splash finish.
     for (var i = 0; i < 80 && !c.loaded; i++) {
       await withTimeout(tester.pump(const Duration(milliseconds: 150)), 'boot wait', seconds: 20);

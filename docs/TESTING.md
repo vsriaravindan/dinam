@@ -74,6 +74,12 @@ so values are deterministic. Each checkpoint calls the `app.dinam/e2e` log
 bridge → `Log.i("DINAM", "SHOT:<name>")` and holds the frame ~1.7 s while
 `scripts/capture_screenshots.sh` saves `adb exec-out screencap -p`.
 
+At each checkpoint the test renders the widget tree to a PNG with a
+`RepaintBoundary` (`toImage`) and saves it to `files/e2e_shots/<name>.png`
+before writing the `SHOT:<name>` marker; `scripts/capture_screenshots.sh`
+pulls that PNG through `adb exec-out run-as` (debug build) and falls back to
+a raw `screencap` when the file is not available.
+
 Checkpoints:
 
 | # | Shot | What it proves |
