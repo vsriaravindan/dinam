@@ -35,12 +35,13 @@ design, and is not affiliated with or endorsed by the original author.
 | `flutter test test/` | **67/67 passed** — 21 engine (against PyJHora), 29 core, 9 controller, 8 widget |
 | Engine vs PyJHora 5.0.8.5 | 7 panchanga cases: tithi, nakshatra, yoga, karana, all 9 graha signs exact; degrees ≤ 0.03°; lagna ≤ 0.05°. 3 birth charts: Rasi ≤ 0.05°, Navamsa signs exact, dasha lords exact, BAV & SAV exact (337) |
 | Interpolation error | ≤ 0.0058° against direct Swiss Ephemeris calls over 250 random instants, 1900 – 2150 |
-| `flutter build apk --release` | PENDING |
-| Release manifest | PENDING |
-| CI `unit` job + `e2e` job (Android API 34 emulator) | PENDING |
+| `flutter build apk --release` | built, 57.0 MB (57,003,341 bytes); sha256 `42e89ed3846fa494211b51fba6aa9398c4f613dc9f5b22c3eaf2758df8e02ded` |
+| Release manifest (`aapt2 dump badging`) | `app.dinam.calendar`, versionName `2.0.0`, versionCode `4`, targetSdk 35, compileSdk 36; permissions SET_WALLPAPER, READ_EXTERNAL_STORAGE (≤32), RECEIVE_BOOT_COMPLETED, READ_MEDIA_IMAGES, POST_NOTIFICATIONS — **no `INTERNET`** |
+| CI `unit` job + `e2e` job (Android API 34 emulator) | **green** — [run 52088844179](https://github.com/vsriaravindan/dinam/actions/runs/52088844179) on commit `a191498` (attempt 2 after the known live-binding hang); 40 rendered checkpoint PNGs, real WallpaperManager apply + restore, `DailyReceiver` + `ChandraAlertReceiver` registered, `dinam_state.json` written by a normal launch, no crash lines in logcat |
 
 Screens from the emulator run are committed under [`shots/e2e/`](shots/e2e)
-(40 in-app rendered checkpoint PNGs).
+(40 in-app rendered checkpoint PNGs from run 52088844179). Release notes:
+[`docs/RELEASE-2.0.0.md`](docs/RELEASE-2.0.0.md).
 
 ## What is in it
 
