@@ -17,7 +17,9 @@ while [ "$(date +%s)" -lt "$deadline" ]; do
   if [ -f "$done_file" ]; then break; fi
   # No -t here: it would cut the last N lines of the busy emulator log before
   # tag filtering; the DINAM tag keeps this to our own markers.
-  names=$(adb logcat -d -s DINAM:I 2>/dev/null | grep -o 'SHOT:[A-Za-z0-9._-]*' | sed 's/SHOT://' | awk '!s[$0]++')
+  # Markers come from the app.dinam/e2e channel (logcat tag DINAM); stdout
+  # markers in integration-test.txt are a redundant fallback.
+  names=$({ adb logcat -d -s DINAM:I 2>/dev/null | grep -o 'SHOT:[A-Za-z0-9._-]*'; grep -o 'DINAM_SHOT:[A-Za-z0-9._-]*' artifacts/integration-test.txt 2>/dev/null | sed 's/^DINAM_//'; } | sed 's/^SHOT://' | awk '!s[$0]++')
   for n in $names; do
     case "$seen" in *" $n "*) continue ;; esac
     seen="$seen$n "

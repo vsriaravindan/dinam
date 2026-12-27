@@ -95,7 +95,7 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.dinam/e2e")
             .setMethodCallHandler { call, result ->
                 if (call.method == "log") {
-                    Log.i("DINAM", call.argument<String>("msg") ?: "")
+                    Log.i("DINAM", call.arguments as? String ?: "")
                     result.success(null)
                 } else {
                     result.notImplemented()
