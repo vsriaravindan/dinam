@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,6 +17,66 @@ import 'package:path_provider/path_provider.dart';
 const String kTestWallB64 =
     '/9j/4AAQSkZJRgABAQAAAAAAAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCACYAEgDAREAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAAQH/8QAGhAAAwEBAQEAAAAAAAAAAAAAAAETYVFi8P/EABcBAQEBAQAAAAAAAAAAAAAAAAAEBwj/xAAWEQEBAQAAAAAAAAAAAAAAAAAAEhP/2gAMAwEAAhEDEQA/ANzq8OWIa7RV4IKKvBBRV4IKKvBBRV4IKKvBBRV4IKKvBBSOr6Vwmsq+iCyr6ILKvogsq+iCyr6ILKvogsq+iCyr6ILR10qhLZXRBZXRBZXRBZXRBZXRBZXRBZXRBZXRBaOvorhNRX0IKK+hBRX0IKK+hBRX0IKK+hBRX0IKK+hBSOq0qhLRVaIKKrRBRVaIKKrRBRVaIKKrRBRVaIKKrRBSOr6V5prKvozLKvozLKvozLKvozLKvozLKvozLKvozLKvozLR10qhLZXRBZXRBZXRBZXRBZXRBZXRBZXRBZXRBaSr+ZXCayr+Ygsq/mILKv5iCyr+Ygsq/mILKv5iCyr+Ygsq/mILRU0qhLZTRBZTRBZTRBZTRBZTRBZTRBZTRBZTRBaSulcJrK6ILK6ILK6ILK6ILK6ILK6ILK6ILK6ILR1XSuE1lV0QWVXRBZVdEFlV0QWVXRBZVdEFlV0QWVXRBaOulUJbK6ILK6ILK6ILK6ILK6ILK6ILK6ILK6ILR1fSuE1lX0QWVfRBZV9EFlX0QWVfRBZV9EFlX0QWVfRBaOulWaWyujMsrozLK6MyyujMsrozLK6MyyujMsrozLSVfSuE1FX0QUVfRBRV9EFFX0QUVfRBRV9EFFX0QUVfRBSKq6VQlsquiCyq6ILKrogsquiCyq6ILKrogsquiCyq6ILR1wrhNZXBBZXBBZXBBZXBBZXBBZXBBZXBBZXBBaOulUJbK6ILK6ILK6ILK6ILK6ILK6ILK6ILK6ILSVK4S2VEFlRBZUQWVEFlRBZUQWVEFlRBb//Z';
 
+/// Native platform used for the wallpaper/alarm calls, except that the
+/// notification-permission prompt is answered "granted" here so the OS dialog
+/// cannot cover the screen during the scripted flow.
+class _E2EPlatform implements DinamPlatform {
+  final NativeDinamPlatform _real = NativeDinamPlatform();
+
+  @override
+  Future<String> applyWallpaper(String path, {required bool manual}) =>
+      _real.applyWallpaper(path, manual: manual);
+
+  @override
+  Future<bool> captureWallpaper() => _real.captureWallpaper();
+
+  @override
+  Future<String> restoreWallpaper(String fallbackPath) => _real.restoreWallpaper(fallbackPath);
+
+  @override
+  Future<void> scheduleJobs() => _real.scheduleJobs();
+
+  @override
+  Future<void> evaluateNow() => _real.evaluateNow();
+
+  @override
+  Future<void> checkChandraNow() => _real.checkChandraNow();
+
+  @override
+  Future<void> syncState(String stateJson) => _real.syncState(stateJson);
+
+  @override
+  Future<bool> requestNotificationPermission() async => true;
+
+  @override
+  Future<String?> pickImageFile(String filesDir) => _real.pickImageFile(filesDir);
+}
+
+/// Fails fast with a readable message if a pump never completes (for example
+/// when the app stops receiving frames).
+Future<T> withTimeout<T>(Future<T> future, String what, {int seconds = 45}) async {
+  var done = false;
+  final completer = Completer<T>();
+  final timer = Timer(Duration(seconds: seconds), () {
+    if (!done) {
+      done = true;
+      completer.completeError(TestFailure('timed out after ${seconds}s waiting for $what'));
+    }
+  });
+  future.then((value) {
+    if (done) return;
+    done = true;
+    timer.cancel();
+    completer.complete(value);
+  }, onError: (Object e, StackTrace st) {
+    if (done) return;
+    done = true;
+    timer.cancel();
+    completer.completeError(e, st);
+  });
+  return completer.future;
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -28,13 +89,17 @@ void main() {
         // ignore: avoid_print
         print('DINAM_SHOT:$name');
       }
-      await tester.pump(const Duration(milliseconds: 1700));
+      await withTimeout(tester.pump(const Duration(milliseconds: 1700)), 'shot $name', seconds: 20);
     }
 
-    Future<void> settle() => tester.pumpAndSettle(
-          const Duration(milliseconds: 100),
-          EnginePhase.sendSemanticsUpdate,
-          const Duration(seconds: 60),
+    Future<void> settle() => withTimeout(
+          tester.pumpAndSettle(
+            const Duration(milliseconds: 100),
+            EnginePhase.sendSemanticsUpdate,
+            const Duration(seconds: 60),
+          ),
+          'frame settle',
+          seconds: 50,
         );
 
     Future<void> shot(String name) async {
@@ -44,16 +109,16 @@ void main() {
 
     Future<void> tapKey(String key) async {
       final f = find.byKey(ValueKey(key));
-      await tester.ensureVisible(f);
-      await tester.pump(const Duration(milliseconds: 80));
+      await withTimeout(tester.ensureVisible(f), 'ensureVisible $key', seconds: 15);
+      await withTimeout(tester.pump(const Duration(milliseconds: 80)), 'pump before $key', seconds: 15);
       await tester.tap(f);
       await settle();
     }
 
     Future<void> tapText(String text) async {
       final f = find.text(text);
-      await tester.ensureVisible(f.last);
-      await tester.pump(const Duration(milliseconds: 80));
+      await withTimeout(tester.ensureVisible(f.last), 'ensureVisible $text', seconds: 15);
+      await withTimeout(tester.pump(const Duration(milliseconds: 80)), 'pump before $text', seconds: 15);
       await tester.tap(f.last);
       await settle();
     }
@@ -61,22 +126,22 @@ void main() {
     Future<void> waitForText(String text, {int seconds = 25}) async {
       final end = DateTime.now().add(Duration(seconds: seconds));
       while (DateTime.now().isBefore(end)) {
-        await tester.pump(const Duration(milliseconds: 250));
+        await withTimeout(tester.pump(const Duration(milliseconds: 250)), 'waitForText $text', seconds: 15);
         if (find.text(text).evaluate().isNotEmpty) return;
       }
     }
 
     Future<void> typeInto(Finder finder, String text) async {
-      await tester.tap(finder);
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.enterText(finder, text);
-      await tester.pump(const Duration(milliseconds: 100));
+      await withTimeout(tester.tap(finder), 'tap field', seconds: 15);
+      await withTimeout(tester.pump(const Duration(milliseconds: 100)), 'pump field', seconds: 15);
+      await withTimeout(tester.enterText(finder, text), 'enter text', seconds: 15);
+      await withTimeout(tester.pump(const Duration(milliseconds: 100)), 'pump after enter', seconds: 15);
       FocusManager.instance.primaryFocus?.unfocus();
-      await tester.pump(const Duration(milliseconds: 300));
+      await withTimeout(tester.pump(const Duration(milliseconds: 300)), 'pump after unfocus', seconds: 15);
     }
 
     // ---------------------------------------------------------------- boot
-    final platform = NativeDinamPlatform();
+    final platform = _E2EPlatform();
     final c = DinamController(
       platform: platform,
       store: MemoryPrefsStore(),
