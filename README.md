@@ -1,11 +1,14 @@
-# Naal 2.1 — Tamil panchangam, jathagam and gochara
+# Naal 2.2 — Tamil panchangam, jathagam and gochara
 
 **Naal** (நாள், "day") is an offline Tamil calendar and jyotish companion for
 Android: today's panchangam, festival calendar, full birth chart (Rasi and
 Navamsa), Vimshottari dasha, Ashtakavarga, daily gochara for all twelve
 rasis, muhurta windows, vratham wallpapers and shraddha dates. Everything is
 computed on the phone from Swiss Ephemeris sidereal longitudes; the app has
-**no `INTERNET` permission**.
+**no `INTERNET` permission**. The whole interface is bilingual: switch
+between **English** and **தமிழ்** in More → App language and every label,
+panchangam term, reading, chart, dialog, date, notification and alert follows
+(the choice is remembered).
 
 Its mark is a cream crescent cradling a golden sun with a four-point kolam
 star (source: [`design/logo.svg`](design/logo.svg)). Naal 2.1 is an
@@ -17,12 +20,12 @@ with or endorsed by the original app's publisher.
 | | |
 | --- | --- |
 | Android package | `app.dinam.calendar` |
-| Version | 2.1.0+6 |
+| Version | 2.2.0+7 |
 | Stack | Flutter 3.50.2 / Dart 3.14.2; thin Kotlin layer for alarms, receivers, wallpaper and notifications |
 | Android | minSdk 26, targetSdk 35, compileSdk 36 |
 | Permissions | `SET_WALLPAPER`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `READ_MEDIA_IMAGES`, `READ_EXTERNAL_STORAGE` (≤ API 32) — **no `INTERNET`** |
 | Ephemeris | `assets/data/ephemeris.bin` (6.78 MB): true sidereal longitudes, Lahiri ayanamsa, every 6 hours, **1900 – 2150**, computed with Swiss Ephemeris |
-| Tests | 67 Dart tests (`flutter test test/`) + Android API 34 emulator e2e flow |
+| Tests | 74 Dart tests (`flutter test test/`) + Android API 34 emulator e2e flow |
 | Licence | AGPL-3.0-or-later (see [`LICENSE`](LICENSE), [`NOTICE`](NOTICE)) |
 
 [![android-e2e](https://github.com/vsriaravindan/dinam/actions/workflows/android-e2e.yml/badge.svg)](https://github.com/vsriaravindan/dinam/actions/workflows/android-e2e.yml)
@@ -32,16 +35,16 @@ with or endorsed by the original app's publisher.
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | 0 issues |
-| `flutter test test/` | **67/67 passed** — 21 engine (against PyJHora), 29 core, 9 controller, 8 widget |
+| `flutter test test/` | **74/74 passed** — 21 engine (against PyJHora), 30 core, 9 controller, 8 widget, 6 Tamil localization/UI |
 | Engine vs PyJHora 5.0.8.5 | 7 panchanga cases: tithi, nakshatra, yoga, karana, all 9 graha signs exact; degrees ≤ 0.03°; lagna ≤ 0.05°. 3 birth charts: Rasi ≤ 0.05°, Navamsa signs exact, dasha lords exact, BAV & SAV exact (337) |
 | Interpolation error | ≤ 0.0058° against direct Swiss Ephemeris calls over 250 random instants, 1900 – 2150 |
-| `flutter build apk --release` | built, 57.0 MB (57,020,189 bytes); sha256 `74c6e55c13037fbba8df037d30b0c78eee4ab26187109c68ab47f28fb4f82d2a` |
-| Release manifest (`aapt2 dump badging`) | `app.dinam.calendar` (package id kept so it updates the same app), label **Naal**, versionName `2.1.0`, versionCode `6`, targetSdk 35, compileSdk 36; permissions SET_WALLPAPER, READ_EXTERNAL_STORAGE (≤32), RECEIVE_BOOT_COMPLETED, READ_MEDIA_IMAGES, POST_NOTIFICATIONS — **no `INTERNET`** |
-| CI `unit` job + `e2e` job (Android API 34 emulator) | **green** — [run 52091642100](https://github.com/vsriaravindan/dinam/actions/runs/52091642100) on commit `c5a2899` (attempt 3 after the known live-binding hang); 41 captures (startup + 40 checkpoints), real WallpaperManager apply + restore, `DailyReceiver` + `ChandraAlertReceiver` registered, `dinam_state.json` written by a normal launch, no crash lines in logcat |
+| `flutter build apk --release` | built, 57.2 MB (57,167,985 bytes); sha256 `0e787a10397df4d02050a2a77fefecbe25ba1621fae529a323f63aa39a2be300` |
+| Release manifest (`aapt2 dump badging`) | `app.dinam.calendar` (package id kept so it updates the same app), label **Naal** (Tamil launcher label **நாள்**), versionName `2.2.0`, versionCode `7`, targetSdk 35, compileSdk 36; permissions SET_WALLPAPER, READ_EXTERNAL_STORAGE (≤32), RECEIVE_BOOT_COMPLETED, READ_MEDIA_IMAGES, POST_NOTIFICATIONS — **no `INTERNET`** |
+| CI `unit` job + `e2e` job (Android API 34 emulator) | **green** — [run 52104288831](https://github.com/vsriaravindan/dinam/actions/runs/52104288831) on commit `bd90585` (attempt 2 after the known live-binding hang); 55 captures (startup + 54 checkpoints, including 14 Tamil screens), real WallpaperManager apply + restore, `DailyReceiver` + `ChandraAlertReceiver` registered, `dinam_state.json` written by a normal launch, no crash lines in logcat |
 
 Screens from the emulator run are committed under [`shots/e2e/`](shots/e2e)
-(41 in-app rendered captures: startup frame + 40 checkpoints). Release notes:
-[`docs/RELEASE-2.1.0.md`](docs/RELEASE-2.1.0.md).
+(55 in-app rendered captures: startup frame + 54 checkpoints, including 14
+Tamil screens). Release notes: [`docs/RELEASE-2.2.0.md`](docs/RELEASE-2.2.0.md).
 
 ## What is in it
 
@@ -73,11 +76,18 @@ Five navigation tabs:
 - **More** — Shraddham dates (any year, vriddhi/kshaya rules), Muhurta (good
   windows, avoid list, Gowri day/night), Gochara for all 12 rasis (any day,
   explained scoring), Vratham shortcut, preferences (location, panchangam
-  basis, appearance, notification permission) and About & sources / clear
-  data.
+  basis, appearance, **app language English / தமிழ்**, notification
+  permission) and About & sources / clear data.
 
 Also:
 
+- **Full Tamil interface** — switch English / தமிழ் in More; all tabs, sheets,
+  dialogs, pickers, panchangam and jathagam terms, gochara and dasha sentences,
+  shraddha explanations, festival marks, notifications and Android channel
+  names are translated. Dates use Tamil month and weekday names and Tamil
+  ordinals; the language is persisted in preferences. Place names, your own
+  names and technical references (Swiss Ephemeris, PyJHora, URLs) stay as
+  entered/named.
 - **Gochara screen** — a score out of 5 for every rasi computed from today's
   nine graha positions using classical favourable-house rules, with weighted
   factors, positives and cautions, previous/next day arrows, and the rules
@@ -106,7 +116,7 @@ cd /home/ubuntu/projects/dinam
 
 flutter pub get
 flutter analyze                 # 0 issues
-flutter test test/              # 67 tests
+flutter test test/              # 74 tests
 
 flutter build apk --debug       # build/app/outputs/flutter-apk/app-debug.apk
 flutter build apk --release     # build/app/outputs/flutter-apk/app-release.apk

@@ -1,5 +1,42 @@
 # Changelog
 
+## [2.2.0] — 2026-12-27
+
+Full Tamil interface and a fix for nakshatra pada values.
+
+### Added
+
+- **English / தமிழ் language switch** in More → App language, persisted in
+  preferences and applied immediately across the app (follows the saved
+  choice on next launch; only intentional "Clear all my data" keeps it).
+- **Complete Tamil UI** — tabs, Today hero, week strip, calendar, selected-day
+  card, panchangam sheet, jathagam chart/planets/dasha/transits/ashtakavarga,
+  gochara screen and factor phrases, muhurta, vratham dialogs, shraddha dates
+  and explanations, about, pickers, toasts, alerts, dynamic sentences, Tamil
+  month/weekday names, Tamil ordinal numbers and Tamil calendar tithi codes.
+- **Tamil Android notifications** — Chandra Ashtamam title, body, times,
+  "today/tomorrow", rasi names, notification channel name/description and the
+  Tamil launcher label (`values-ta/strings.xml`: நாள்), driven by `lang` in
+  `dinam_state.json`.
+- Tamil tests: core localization, persisted setting, all tabs/sub-tabs and
+  dialogs/pickers rendered without overflow, and English↔Tamil switching.
+
+### Fixed
+
+- `Tithi.padaOf` now returns padas 1–4 correctly (the 4th pada of every
+  nakshatra was previously clamped to 3).
+- Calendar picker weekday header now matches the Sunday-first grid.
+
+### Verified
+
+- `flutter analyze`: 0 issues; `flutter test test/`: 74/74 passed.
+- Release APK: 57,167,985 bytes, sha256
+  `0e787a10397df4d02050a2a77fefecbe25ba1621fae529a323f63aa39a2be300`;
+  manifest versionName 2.2.0, versionCode 7, no `INTERNET`.
+- Android 34 emulator e2e via GitHub Actions: 55 rendered captures in
+  `shots/e2e/` including 14 Tamil screens; real WallpaperManager apply/restore;
+  alarms and native state file verified.
+
 ## [2.1.0] — 2026-12-27
 
 New name, new mark, new credit.
