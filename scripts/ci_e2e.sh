@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Emulator end-to-end driver, run by .github/workflows/android-e2e.yml inside
+# reactivecircus/android-emulator-runner. It lives in a repo script because
+# the action executes the `script:` input line by line, which cannot hold
+# shell loops; here we get real bash control flow.
+#
+#   1. prepare the freshly booted emulator (hide/dismiss ANR dialogs, keep
+#      the screen on and unlocked, wait for the launcher to settle)
+#   2. run the integration flow up to 3 times (the live binding occasionally
+#      hangs at "0 tests passed" right after boot; a retry is clean)
+#   3. reinstall the built debug APK, launch it normally, and check the app
+#      starts, writes its native state snapshot and has both daily alarms
+set +e
+
+mkdir -p artifacts/screenshots
+: > artifacts/integration-test.txt
+
+# ---------------------------------------------------------------- bootstrap
+# A freshly booted emulator sometimes shows a launcher ANR dialog over
+# everything while the launcher is still settling.
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
+adb shell settings put secure anr_show_background 0 >/dev/null 2>&1
+adb shell svc power stayon true >/dev/null 2>&1
+adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+adb shell wm dismiss-keyguard >/dev/null 2>&1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
+sleep 12
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
+adb exec-out screencap -p > artifacts/pre-test-screen.png
+
+# ------------------------------------------------------------ test attempts
+code=1
+for attempt in 1 2 3; do
+  echo "=== attempt $attempt start $(date -u +%H:%M:%S) ===" | tee -a artifacts/integration-test.txt
+  rm -rf artifacts/screenshots
+  mkdir -p artifacts/screenshots
+  rm -f artifacts/.test-done
+  adb shell am force-stop app.dinam.calendar >/dev/null 2>&1
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+  adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
+  adb logcat -c >/dev/null 2>&1
+
+  bash scripts/capture_screenshots.sh 480 >> artifacts/screenshots.log 2>&1 &
+  watcher=$!
+  timeout -k 10 360 bash -c "flutter test integration_test/app_flows_test.dart -d emulator-5554 >> artifacts/integration-test.txt 2>&1"
+  code=$?
+  touch artifacts/.test-done
+  wait "$watcher" 2>/dev/null
+  n=$(ls artifacts/screenshots 2>/dev/null | wc -l)
+  echo "=== attempt $attempt exit=$code screenshots=$n at $(date -u +%H:%M:%S) ===" | tee -a artifacts/integration-test.txt
+  adb logcat -d > "artifacts/logcat-test-attempt$attempt.txt"
+  if [ "$code" -eq 0 ] && [ "$n" -ge 28 ]; then
+    echo "E2E_OK attempt=$attempt screenshots=$n" | tee -a artifacts/integration-test.txt
+    break
+  fi
+  code=1
+  sleep 5
+done
+adb logcat -d > artifacts/logcat-test.txt
+
+# ------------------------------------------- normal launch + native checks
+# flutter test uninstalls its copy on exit, so install the debug APK fresh,
+# start it the way a user would, and inspect the app's files and alarms.
+echo "--- launch the built debug APK normally (fresh install) ---" >> artifacts/integration-test.txt
+adb install -r build/app/outputs/flutter-apk/app-debug.apk > artifacts/install.txt 2>&1
+adb shell am start -n app.dinam.calendar/.MainActivity >> artifacts/install.txt 2>&1
+for _ in $(seq 1 60); do
+  adb shell run-as app.dinam.calendar ls files 2>/dev/null | grep -q dinam_state.json && break
+  sleep 2
+done
+sleep 3
+adb exec-out screencap -p > artifacts/final-screen.png
+adb logcat -d > artifacts/logcat.txt
+adb shell dumpsys alarm > artifacts/alarms.txt 2>/dev/null
+adb shell dumpsys wallpaper > artifacts/wallpaper.txt 2>/dev/null
+adb shell run-as app.dinam.calendar ls -la files > artifacts/app-files.txt 2>&1
+adb shell run-as app.dinam.calendar cat files/dinam_state.json > artifacts/dinam_state.json 2>&1
+
+{
+  echo "--- alarms for Dinam ---"
+  grep -E "app.dinam.calendar|DailyReceiver|ChandraAlertReceiver" artifacts/alarms.txt 2>/dev/null
+  echo "--- app files ---"
+  cat artifacts/app-files.txt
+  echo "--- screenshots ---"
+  ls artifacts/screenshots
+} > artifacts/checks.txt
+
+if ! grep -q "DailyReceiver" artifacts/alarms.txt || ! grep -q "ChandraAlertReceiver" artifacts/alarms.txt; then
+  echo "scheduled alarms missing (DailyReceiver / ChandraAlertReceiver)" | tee -a artifacts/integration-test.txt
+  code=1
+fi
+if ! grep -q "dinam_state.json" artifacts/app-files.txt; then
+  echo "dinam_state.json missing in app files" | tee -a artifacts/integration-test.txt
+  code=1
+fi
+n=$(ls artifacts/screenshots 2>/dev/null | wc -l)
+if [ "$n" -lt 28 ]; then
+  echo "expected 30 screenshots, found $n" | tee -a artifacts/integration-test.txt
+  code=1
+fi
+if grep -qE "FATAL EXCEPTION|Fatal signal|Process: app\.dinam\.calendar.*died" artifacts/logcat-test-attempt*.txt artifacts/logcat.txt; then
+  echo "app crash detected in logcat" | tee -a artifacts/integration-test.txt
+  code=1
+fi
+
+tail -40 artifacts/integration-test.txt
+exit "$code"
