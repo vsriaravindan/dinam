@@ -371,7 +371,7 @@ void main() {
 
     // About + wipe.
     await tapKey(tester, 'more_about');
-    expect(find.text('About Dinam'), findsOneWidget);
+    expect(find.text('About Naal'), findsOneWidget);
     expect(find.textContaining('UNOFFICIAL BUILD'), findsOneWidget);
     await scrollToBottom(tester);
     await tapKey(tester, 'about_clear');

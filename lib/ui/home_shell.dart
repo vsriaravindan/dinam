@@ -69,7 +69,7 @@ class DinamApp extends StatelessWidget {
       builder: (context, _) {
         final mode = controller.prefs.themeMode;
         return MaterialApp(
-          title: 'Dinam',
+          title: 'Naal',
           debugShowCheckedModeBanner: false,
           theme: _theme(Palette.light),
           darkTheme: _theme(Palette.darkPalette),

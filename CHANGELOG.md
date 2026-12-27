@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.1.0] — 2026-12-27
+
+New name, new mark, new credit.
+
+### Changed
+
+- **Renamed to Naal** (நாள், "day") across the Android launcher label, in-app
+  title, splash, About screen, docs and release. The Android package id
+  `app.dinam.calendar` is kept so this installs as an update over Dinam 2.x.
+- **New logo** — a cream crescent cradling a golden sun with a four-point
+  kolam star (`design/logo.svg`). Generated Android adaptive foreground,
+  monochrome, notification and splash vectors, plus the in-app splash and
+  About mark (`lib/ui/logo.dart`).
+- **Built and credited to Sri Aravindan** in the splash, About screen, footer
+  note, NOTICE, README and release notes.
+- Version 2.1.0+6 (versionCode 6); release APK rebuilt and named
+  `naal-2.1.0-release.apk`.
+
+### Verification
+
+- `flutter analyze`: 0 issues; `flutter test test/`: 67/67 passed.
+- Android 34 emulator e2e via GitHub Actions: 40 rendered checkpoint PNGs in
+  `shots/e2e/`; real WallpaperManager apply/restore; alarm receivers and
+  native state file present.
+
 ## [2.0.0] — 2026-12-27
 
 Major rebuild: live Swiss Ephemeris calculations, full jathagam, computed

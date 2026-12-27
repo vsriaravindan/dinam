@@ -1,6 +1,6 @@
-# Where Dinam 2.0's numbers come from
+# Where Naal's numbers come from
 
-Dinam 2.0 computes everything on the phone from one shipped astronomy table.
+Naal computes everything on the phone from one shipped astronomy table.
 There is no server, no network permission and no pre-baked tithi/rasi word
 list. This note records what is shipped, how it is produced, and how it was
 checked.
@@ -133,5 +133,8 @@ present) and rewrites `ephemeris.bin`, `tithi.json`, `moon.json` and
   no JHora code is shipped).
 - GeoNames — CC BY 4.0 (place names).
 - Instrument Serif — SIL Open Font License 1.1.
-- Original Dinam 1.1.1 — designed, developed and built by Visakan; this
-  project is an independent rebuild and is not endorsed by him.
+- Original Dinam 1.1.1 — the app this rebuild started from. Naal is built by
+  Sri Aravindan, is independent of the original app, and is not endorsed by
+  its publisher.
+- Naal name and mark — `design/logo.svg` and the generated Android vectors and
+  in-app mark, part of this project.

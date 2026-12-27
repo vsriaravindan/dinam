@@ -656,7 +656,7 @@ class _EmptyJathagam extends StatelessWidget {
               Text('Your jathagam, read from the sky at birth', style: displayStyle(28, color: p.onNight, height: 1.05)),
               const SizedBox(height: 8),
               Text(
-                'Add your birth date, time and place. Dinam computes your Lagna, Rasi and Navamsa charts, planetary positions, Vimshottari dasha and a guide to today\'s transits — all offline.',
+                'Add your birth date, time and place. Naal computes your Lagna, Rasi and Navamsa charts, planetary positions, Vimshottari dasha and a guide to today\'s transits — all offline.',
                 style: sansStyle(13, color: p.nightSoft, height: 1.5),
               ),
               const SizedBox(height: 16),

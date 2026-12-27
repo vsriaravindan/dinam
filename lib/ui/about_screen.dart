@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/dinam_controller.dart';
 import 'kit.dart';
+import 'logo.dart';
 import 'palette.dart';
 import 'widgets.dart';
 
@@ -17,21 +18,25 @@ class AboutScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        BackHeader(title: 'About Dinam', subtitle: 'Version 2.0.0 · offline Tamil panchangam', onBack: c.closeOverlay),
+        BackHeader(title: 'About Naal', subtitle: 'Version 2.1.0 · offline Tamil panchangam', onBack: c.closeOverlay),
         NightPanel(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: 10,
-                runSpacing: 2,
-                crossAxisAlignment: WrapCrossAlignment.end,
+              Row(
                 children: [
-                  Text('Dinam', style: displayStyle(48, color: p.onNight, height: 0.95)),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Text('தினம்', style: tamilStyle(22, color: p.saffron, weight: FontWeight.w700)),
+                  const NaalMark(size: 62),
+                  const SizedBox(width: 14),
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('Naal', style: displayStyle(48, color: p.onNight, height: 0.95)),
+                        Text('நாள்', style: tamilStyle(22, color: p.saffron, weight: FontWeight.w700)),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -51,7 +56,7 @@ class AboutScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                'UNOFFICIAL BUILD · rebuilt independently from the original Dinam 1.1.1 by Visakan. Not affiliated with or endorsed by the original author.',
+                'UNOFFICIAL BUILD · an independent rebuild of Dinam 1.1.1, built by Sri Aravindan. Not affiliated with or endorsed by the original app\'s publisher.',
                 style: sansStyle(11.5, color: p.nightSoft, height: 1.45),
               ),
             ],
@@ -62,10 +67,10 @@ class AboutScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('What is new in 2.0', style: displayStyle(22, color: p.ink, height: 1.05)),
+              Text('What is new in Naal 2.1', style: displayStyle(22, color: p.ink, height: 1.05)),
               const SizedBox(height: 8),
               for (final line in const [
-                'A fresh interface in palm-leaf paper and midnight indigo, with Tamil script alongside the English labels.',
+                'A new name and mark: Naal (நாள், day), with a crescent cradling the sun, and a fresh interface in palm-leaf paper and midnight indigo with Tamil script alongside English labels.',
                 'Every tithi, nakshatra, yoga, karana, lagna and planet position is computed live from Swiss Ephemeris sidereal longitudes — the engine Jagannatha Hora uses — instead of pre-baked lookup rows.',
                 'Full Jathagam: Rasi and Navamsa charts, degree and nakshatra pada for all nine grahas, dignity, Kuja dosha, Vimshottari dasha in three levels and Ashtakavarga.',
                 'Gochara for all twelve rasis on any day, computed from classical transit rules, plus Sade Sati and Chandra Ashtamam.',
@@ -169,7 +174,7 @@ class AboutScreen extends StatelessWidget {
           ),
         ),
         InfoNote(
-          'Source code: github.com/vsriaravindan/dinam · AGPL-3.0-or-later. Ephemeris data and calculation tables derive from Swiss Ephemeris and PyJHora, both AGPL; the app source is public so the same terms can be honoured.',
+          'Built by Sri Aravindan. Source code: github.com/vsriaravindan/dinam · AGPL-3.0-or-later. Ephemeris data and calculation tables derive from Swiss Ephemeris and PyJHora, both AGPL; the app source is public so the same terms can be honoured.',
           margin: const EdgeInsets.fromLTRB(4, 10, 4, 8),
         ),
       ],

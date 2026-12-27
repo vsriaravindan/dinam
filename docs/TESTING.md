@@ -1,4 +1,4 @@
-# Testing Dinam 2.0
+# Testing Naal 2.1
 
 Everything runs on the studio's GitHub Actions rig
 (`.github/workflows/android-e2e.yml`); test infrastructure is ephemeral and
@@ -13,7 +13,7 @@ nothing stays running after a job.
 
 The e2e job uploads `artifacts/`:
 
-- `screenshots/*.png` — one real capture per checkpoint (40 shots, rendered
+- `screenshots/*.png` — one real capture per checkpoint (41 shots, rendered
   in-app via `RepaintBoundary` and pulled with `run-as`),
 - `integration-test.txt` — flutter test output,
 - `logcat*.txt`, `alarms.txt`, `wallpaper.txt`, `app-files.txt`, `dinam_state.json`,
@@ -74,7 +74,7 @@ starts) is documented in `docs/DATA.md`.
 
 ## Emulator flow (`integration_test/app_flows_test.dart`)
 
-Boots `DinamApp` with in-memory prefs, the real `NativeDinamPlatform`
+Boots `DinamApp` (the app widget class) with in-memory prefs, the real `NativeDinamPlatform`
 (`app.dinam/native` MethodChannel) and a fixed clock (27 Dec 2026, 10:00 IST).
 At each checkpoint the test renders the widget tree to a PNG with a
 `RepaintBoundary` (`toImage`), writes it to `files/e2e_shots/<name>.png`,
@@ -84,6 +84,7 @@ calls the `app.dinam/e2e` log bridge (`SHOT:<name>`), and holds the frame
 
 | # | Shot | What it proves |
 | --- | --- | --- |
+| 00 | `00_splash` | in-app splash mid-animation: new Naal mark, wordmark, Tamil name and credit |
 | 01 | `01_home_today` | splash done, Today hero: Panchami, பஞ்சமி, Krsna Paksham, Margazhi 12, At sunset, week strip, panchangam rows |
 | 02 | `02_home_bottom` | quick tiles, next observance area and privacy note at the bottom |
 | 03 | `03_home_dark` | dark palette via the theme pill |

@@ -195,7 +195,10 @@ void main() {
       await withTimeout(tester.pump(const Duration(milliseconds: 150)), 'boot wait', seconds: 20);
     }
     expect(c.loaded, isTrue);
-    await withTimeout(tester.pump(const Duration(milliseconds: 1400)), 'splash wait', seconds: 20);
+    // Catch the in-app splash mid-animation for the logo checkpoint.
+    await withTimeout(tester.pump(const Duration(milliseconds: 300)), 'splash mid wait', seconds: 20);
+    await shotLive('00_splash');
+    await withTimeout(tester.pump(const Duration(milliseconds: 1100)), 'splash wait', seconds: 20);
     await settle();
     await withTimeout(tester.pump(const Duration(milliseconds: 350)), 'reveal wait', seconds: 20);
     await settle();

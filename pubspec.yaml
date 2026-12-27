@@ -1,7 +1,7 @@
 name: dinam
-description: "Dinam 2.0 — Tamil panchangam, jathagam, Vimshottari dasha, gochara, vratham wallpapers and shraddha dates. Offline, computed from Swiss Ephemeris."
+description: "Naal — Tamil panchangam, jathagam, Vimshottari dasha, gochara, vratham wallpapers and shraddha dates. Offline, computed from Swiss Ephemeris."
 publish_to: 'none'
-version: 2.0.0+4
+version: 2.1.0+6
 
 environment:
   sdk: ^3.14.2

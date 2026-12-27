@@ -1,4 +1,4 @@
-Dinam 2.0 — offline Tamil panchangam, jathagam and transit guide
+Naal — offline Tamil panchangam, jathagam and transit guide
 Copyright (C) 2026 Dinam contributors
 
 This program is free software: you can redistribute it and/or modify it under
@@ -26,6 +26,8 @@ Third-party components and data
   PyJHora plus the list shipped in the original Dinam 1.1.1.
 - Instrument Serif, Copyright 2022 The Instrument Serif Project Authors,
   SIL Open Font License 1.1 (assets/fonts/instrument_serif.otf).
-- Original Dinam 1.1.1 (com.visakan.dinam.calendar), designed, developed and
-  built by Visakan. Dinam 2.0 is an independent rebuild, not affiliated with
-  or endorsed by the original author.
+- Original Dinam 1.1.1 — the app this rebuild started from. Naal is
+  independently built by Sri Aravindan and is not affiliated with or endorsed
+  by the original app's publisher.
+- Naal name and mark — the crescent-and-sun mark (`design/logo.svg`, the
+  Android vector drawables and the in-app mark) is part of this project.

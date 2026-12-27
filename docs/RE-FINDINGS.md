@@ -10,13 +10,13 @@ execution of the original app in production.
 
 | Fact | Value |
 | --- | --- |
-| Package | `com.visakan.dinam.calendar` |
+| Package | the original Dinam 1.1.1 app (this rebuild is `app.dinam.calendar`) |
 | Version | 1.1.1 (versionCode 3) |
 | SDK | min 26, target 35, compile 36 |
 | Signing | APK Signature Scheme v2, one signer; cert SHA-256 `974c71fa2a9831616c59b568a4908bb1279c27f3e6ca5e8fbedd13e5162cbf1c` (this is also the hash hard-coded in `Authorship.SIGNATURE_SHA256` for its tamper check) |
 | Components | 1 activity (`MainActivity`), 3 receivers (`DailyReceiver`, `ChandraAlertReceiver`, `BootReceiver` with `BOOT_COMPLETED`) |
 | Permissions | `SET_WALLPAPER`, `READ_EXTERNAL_STORAGE` (maxSdk 32), `RECEIVE_BOOT_COMPLETED`, `READ_MEDIA_IMAGES`, `POST_NOTIFICATIONS` — **no `INTERNET`** |
-| Code | 3 DEX files, 752 classes total; only 22 classes in `com.visakan.dinam` — no AndroidX/Compose; custom framework views only |
+| Code | 3 DEX files, 752 classes total; only 22 classes in the original app package — no AndroidX/Compose; custom framework views only |
 | Debuggable | `true` in the shipped APK |
 
 Evidence from REA (`inspect_android_package`, REA-JADX bridge with
@@ -26,7 +26,7 @@ Resources were decoded with apktool 2.12.0; full class sources were read with
 JADX 1.5.7 (the one method JADX could not decompile, `calendarSection`, was
 read from REA's smali and CFR 0.152 output).
 
-## Classes in `com.visakan.dinam`
+## Classes in the original app package
 
 | Area | Classes |
 | --- | --- |

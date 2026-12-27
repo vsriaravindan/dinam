@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Dinam 2.0 palette — palm-leaf paper by day, midnight indigo by night, with
+/// Naal palette — palm-leaf paper by day, midnight indigo by night, with
 /// kumkum vermilion, turmeric bronze and temple teal carrying meaning:
 /// vermilion for caution, teal for auspicious, indigo for the sky.
 ///

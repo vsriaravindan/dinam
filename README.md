@@ -1,23 +1,23 @@
-# Dinam 2.0 — Tamil panchangam, jathagam and gochara
+# Naal 2.1 — Tamil panchangam, jathagam and gochara
 
-An offline Tamil calendar and jyotish companion for Android: today's
-panchangam, festival calendar, full birth chart (Rasi and Navamsa), Vimshottari
-dasha, Ashtakavarga, daily gochara for all twelve rasis, muhurta windows,
-vratham wallpapers and shraddha dates. Everything is computed on the phone
-from Swiss Ephemeris sidereal longitudes; the app has **no `INTERNET`
-permission**.
+**Naal** (நாள், "day") is an offline Tamil calendar and jyotish companion for
+Android: today's panchangam, festival calendar, full birth chart (Rasi and
+Navamsa), Vimshottari dasha, Ashtakavarga, daily gochara for all twelve
+rasis, muhurta windows, vratham wallpapers and shraddha dates. Everything is
+computed on the phone from Swiss Ephemeris sidereal longitudes; the app has
+**no `INTERNET` permission**.
 
-This is an independent rebuild of **Dinam 1.1.1** (original package
-`com.visakan.dinam.calendar`, designed and built by Visakan). Version 1.1.1
-was reverse-engineered with REA and rebuilt in Flutter — see
-[`docs/RE-FINDINGS.md`](docs/RE-FINDINGS.md). Version 2.0 replaces the
-shipped lookup tables and the old UI with a live astronomy engine and a new
-design, and is not affiliated with or endorsed by the original author.
+Its mark is a cream crescent cradling a golden sun with a four-point kolam
+star (source: [`design/logo.svg`](design/logo.svg)). Naal 2.1 is an
+independent rebuild of the **Dinam 1.1.1** Android app, built by
+**Sri Aravindan**. Version 1.1.1 was reverse-engineered with REA and rebuilt
+in Flutter — see [`docs/RE-FINDINGS.md`](docs/RE-FINDINGS.md). Not affiliated
+with or endorsed by the original app's publisher.
 
 | | |
 | --- | --- |
 | Android package | `app.dinam.calendar` |
-| Version | 2.0.0+4 |
+| Version | 2.1.0+6 |
 | Stack | Flutter 3.50.2 / Dart 3.14.2; thin Kotlin layer for alarms, receivers, wallpaper and notifications |
 | Android | minSdk 26, targetSdk 35, compileSdk 36 |
 | Permissions | `SET_WALLPAPER`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `READ_MEDIA_IMAGES`, `READ_EXTERNAL_STORAGE` (≤ API 32) — **no `INTERNET`** |
@@ -35,13 +35,13 @@ design, and is not affiliated with or endorsed by the original author.
 | `flutter test test/` | **67/67 passed** — 21 engine (against PyJHora), 29 core, 9 controller, 8 widget |
 | Engine vs PyJHora 5.0.8.5 | 7 panchanga cases: tithi, nakshatra, yoga, karana, all 9 graha signs exact; degrees ≤ 0.03°; lagna ≤ 0.05°. 3 birth charts: Rasi ≤ 0.05°, Navamsa signs exact, dasha lords exact, BAV & SAV exact (337) |
 | Interpolation error | ≤ 0.0058° against direct Swiss Ephemeris calls over 250 random instants, 1900 – 2150 |
-| `flutter build apk --release` | built, 57.0 MB (57,003,341 bytes); sha256 `42e89ed3846fa494211b51fba6aa9398c4f613dc9f5b22c3eaf2758df8e02ded` |
-| Release manifest (`aapt2 dump badging`) | `app.dinam.calendar`, versionName `2.0.0`, versionCode `4`, targetSdk 35, compileSdk 36; permissions SET_WALLPAPER, READ_EXTERNAL_STORAGE (≤32), RECEIVE_BOOT_COMPLETED, READ_MEDIA_IMAGES, POST_NOTIFICATIONS — **no `INTERNET`** |
-| CI `unit` job + `e2e` job (Android API 34 emulator) | **green** — [run 52088844179](https://github.com/vsriaravindan/dinam/actions/runs/52088844179) on commit `a191498` (attempt 2 after the known live-binding hang); 40 rendered checkpoint PNGs, real WallpaperManager apply + restore, `DailyReceiver` + `ChandraAlertReceiver` registered, `dinam_state.json` written by a normal launch, no crash lines in logcat |
+| `flutter build apk --release` | built, 57.0 MB (57,020,189 bytes); sha256 `74c6e55c13037fbba8df037d30b0c78eee4ab26187109c68ab47f28fb4f82d2a` |
+| Release manifest (`aapt2 dump badging`) | `app.dinam.calendar` (package id kept so it updates the same app), label **Naal**, versionName `2.1.0`, versionCode `6`, targetSdk 35, compileSdk 36; permissions SET_WALLPAPER, READ_EXTERNAL_STORAGE (≤32), RECEIVE_BOOT_COMPLETED, READ_MEDIA_IMAGES, POST_NOTIFICATIONS — **no `INTERNET`** |
+| CI `unit` job + `e2e` job (Android API 34 emulator) | PENDING_CI |
 
 Screens from the emulator run are committed under [`shots/e2e/`](shots/e2e)
-(40 in-app rendered checkpoint PNGs from run 52088844179). Release notes:
-[`docs/RELEASE-2.0.0.md`](docs/RELEASE-2.0.0.md).
+(40 in-app rendered checkpoint PNGs). Release notes:
+[`docs/RELEASE-2.1.0.md`](docs/RELEASE-2.1.0.md).
 
 ## What is in it
 
@@ -216,7 +216,7 @@ and the full PyJHora comparison. In short:
 - **GeoNames** (CC BY 4.0) provides the Indian place list.
 - **Instrument Serif** is under the SIL Open Font License 1.1.
 
-Dinam 2.0's own source is AGPL-3.0-or-later, matching the licences of the
+Naal's own source is AGPL-3.0-or-later, matching the licences of the
 ephemeris and rule-table sources it builds on.
 
 ## Tests and verification
@@ -262,16 +262,16 @@ ephemeris and rule-table sources it builds on.
 - Android only (no iOS, web or desktop target). Not installed on a physical
   phone in this round; verification is emulator-only (Android 11 locally
   when available, Android 14 in CI).
-- The release APK is signed with the local debug key; it installs over the
-  original only after uninstalling it, and cannot be uploaded to Play as an
-  update.
+- The release APK is signed with the local debug key, so it cannot be uploaded
+  to Play as an update; install it after uninstalling any earlier copy.
 - The About screen shows an "UNOFFICIAL BUILD" note because this rebuild is
-  not signed with the original author's key.
+  not signed with the original app's key.
 
 ## Credits and licence
 
-Original Dinam 1.1.1 design and content: designed, developed and built by
-**Visakan**. This rebuild is independent and not endorsed by him.
+Naal 2.1 is built by **Sri Aravindan**; the name and crescent-and-sun mark
+are part of this project. It is an independent rebuild of the Dinam 1.1.1 app
+and is not affiliated with or endorsed by the original app's publisher.
 
 Calculation rules follow **P.V.R. Narasimha Rao**'s *Vedic Astrology: An
 Integrated Approach* and Jagannatha Hora. Ephemeris data: **Swiss Ephemeris**

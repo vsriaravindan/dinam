@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
-/// Device capabilities used by Dinam. The real implementation is a thin
+/// Device capabilities used by the app. The real implementation is a thin
 /// Kotlin MethodChannel; tests use [FakeDinamPlatform].
 abstract class DinamPlatform {
   /// Returns a human message: "Wallpaper applied" / "Could not open …" etc.
