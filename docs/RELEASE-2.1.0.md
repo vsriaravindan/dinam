@@ -32,7 +32,7 @@ rebuild of the Dinam 1.1.1 Android app, built by **Sri Aravindan**.
 | Ephemeris interpolation vs direct Swiss Ephemeris | ≤ 0.0058° over 250 random instants |
 | Release APK | 57.0 MB (57,020,189 bytes), sha256 `74c6e55c13037fbba8df037d30b0c78eee4ab26187109c68ab47f28fb4f82d2a` |
 | Release manifest | `app.dinam.calendar` (package id kept so it updates over 2.0.x), label **Naal**, versionName `2.1.0`, versionCode `6`, targetSdk 35, compileSdk 36; permissions SET_WALLPAPER, READ_EXTERNAL_STORAGE (≤32), RECEIVE_BOOT_COMPLETED, READ_MEDIA_IMAGES, POST_NOTIFICATIONS — **no `INTERNET`** |
-| CI run (unit + Android API 34 emulator e2e) | PENDING_CI |
+| CI run (unit + Android API 34 emulator e2e) | **green** — [run 52091642100](https://github.com/vsriaravindan/dinam/actions/runs/52091642100) on commit `c5a2899` (attempt 3 after the known live-binding hang; unit + unit/widget tests green); 41 captures in `shots/e2e/` including the About screen with the new mark, real WallpaperManager apply + restore, both daily alarms and `dinam_state.json`, no crash lines in logcat |
 
 ## Install
 

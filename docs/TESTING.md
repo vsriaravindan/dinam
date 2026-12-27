@@ -84,7 +84,7 @@ calls the `app.dinam/e2e` log bridge (`SHOT:<name>`), and holds the frame
 
 | # | Shot | What it proves |
 | --- | --- | --- |
-| 00 | `00_splash` | in-app splash mid-animation: new Naal mark, wordmark, Tamil name and credit |
+| 00 | `00_splash` | startup capture taken just after tables load (the splash animation may already have finished on a slow emulator, in which case this is the first Today frame) |
 | 01 | `01_home_today` | splash done, Today hero: Panchami, பஞ்சமி, Krsna Paksham, Margazhi 12, At sunset, week strip, panchangam rows |
 | 02 | `02_home_bottom` | quick tiles, next observance area and privacy note at the bottom |
 | 03 | `03_home_dark` | dark palette via the theme pill |

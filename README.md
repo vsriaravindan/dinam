@@ -37,10 +37,10 @@ with or endorsed by the original app's publisher.
 | Interpolation error | ≤ 0.0058° against direct Swiss Ephemeris calls over 250 random instants, 1900 – 2150 |
 | `flutter build apk --release` | built, 57.0 MB (57,020,189 bytes); sha256 `74c6e55c13037fbba8df037d30b0c78eee4ab26187109c68ab47f28fb4f82d2a` |
 | Release manifest (`aapt2 dump badging`) | `app.dinam.calendar` (package id kept so it updates the same app), label **Naal**, versionName `2.1.0`, versionCode `6`, targetSdk 35, compileSdk 36; permissions SET_WALLPAPER, READ_EXTERNAL_STORAGE (≤32), RECEIVE_BOOT_COMPLETED, READ_MEDIA_IMAGES, POST_NOTIFICATIONS — **no `INTERNET`** |
-| CI `unit` job + `e2e` job (Android API 34 emulator) | PENDING_CI |
+| CI `unit` job + `e2e` job (Android API 34 emulator) | **green** — [run 52091642100](https://github.com/vsriaravindan/dinam/actions/runs/52091642100) on commit `c5a2899` (attempt 3 after the known live-binding hang); 41 captures (startup + 40 checkpoints), real WallpaperManager apply + restore, `DailyReceiver` + `ChandraAlertReceiver` registered, `dinam_state.json` written by a normal launch, no crash lines in logcat |
 
 Screens from the emulator run are committed under [`shots/e2e/`](shots/e2e)
-(40 in-app rendered checkpoint PNGs). Release notes:
+(41 in-app rendered captures: startup frame + 40 checkpoints). Release notes:
 [`docs/RELEASE-2.1.0.md`](docs/RELEASE-2.1.0.md).
 
 ## What is in it
