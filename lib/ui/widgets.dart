@@ -196,13 +196,29 @@ class SmallButton extends StatelessWidget {
         constraints: const BoxConstraints(minWidth: 56),
         margin: const EdgeInsets.only(right: 8, top: 6),
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: palette.paperDeep,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: palette.line, width: 1),
         ),
-        child: Text(label, style: sansStyle(12.5, color: color ?? palette.inkSoft)),
+        // A Row with mainAxisSize.min keeps the button as wide as its label
+        // (Container.alignment would expand it to the full parent width inside
+        // a Wrap, stacking buttons that should sit side by side).
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: sansStyle(12.5, color: color ?? palette.inkSoft),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -156,12 +156,24 @@ void main() {
     }
 
     Future<void> typeInto(Finder finder, String text) async {
+      // Typing goes through the simulated text-input channel while the real
+      // soft keyboard is attached; a prefilled field can get a late composing
+      // update from the IME, so clear first, type, and verify the field really
+      // holds the text before moving on.
+      final editable = find.descendant(of: finder, matching: find.byType(EditableText), matchRoot: true);
+      String current() => tester.state<EditableTextState>(editable).textEditingValue.text;
       await withTimeout(tester.tap(finder), 'tap field', seconds: 15);
-      await withTimeout(tester.pump(const Duration(milliseconds: 100)), 'pump field', seconds: 15);
-      await withTimeout(tester.enterText(finder, text), 'enter text', seconds: 15);
-      await withTimeout(tester.pump(const Duration(milliseconds: 100)), 'pump after enter', seconds: 15);
+      await withTimeout(tester.pump(const Duration(milliseconds: 150)), 'pump field', seconds: 15);
+      for (var attempt = 0; attempt < 4; attempt++) {
+        await withTimeout(tester.enterText(finder, ''), 'clear field', seconds: 15);
+        await withTimeout(tester.pump(const Duration(milliseconds: 200)), 'pump after clear', seconds: 15);
+        await withTimeout(tester.enterText(finder, text), 'enter text', seconds: 15);
+        await withTimeout(tester.pump(const Duration(milliseconds: 350)), 'pump after enter', seconds: 15);
+        if (current() == text) break;
+      }
       FocusManager.instance.primaryFocus?.unfocus();
       await withTimeout(tester.pump(const Duration(milliseconds: 300)), 'pump after unfocus', seconds: 15);
+      expect(current(), text, reason: 'text field should hold "$text"');
     }
 
     // ---------------------------------------------------------------- boot

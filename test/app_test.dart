@@ -152,6 +152,11 @@ void main() {
     expect(c.prefs.observances.first.tithis, [13, 28]);
     expect(find.text('My Pradosham'), findsOneWidget);
     expect(find.textContaining('Android blocks reading your current wallpaper'), findsOneWidget);
+    // Small buttons sit side by side in the row, not stacked full width.
+    final applyRect = tester.getRect(find.text('Apply now'));
+    final restoreRect = tester.getRect(find.text('Restore'));
+    expect((applyRect.center.dy - restoreRect.center.dy).abs(), lessThan(1.0));
+    expect(restoreRect.left, greaterThan(applyRect.right + 8));
 
     // Apply now with no wallpaper → hint flash.
     await tapText(tester, 'Apply now');
