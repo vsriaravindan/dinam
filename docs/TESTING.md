@@ -8,12 +8,12 @@ nothing stays running after a job.
 
 | Job | What it runs |
 | --- | --- |
-| `unit` | `flutter analyze` (0 issues) + `flutter test test/` — 74 Dart tests (21 engine, 30 core, 9 controller, 8 widget, 6 Tamil) |
+| `unit` | `flutter analyze` (0 issues) + `flutter test test/` — 89 Dart tests (21 engine, 30 core, 9 controller, 8 app, 7 Tamil, 14 features) |
 | `e2e` | debug APK build, KVM Android API 34 emulator (pixel_6, x86_64, google_apis), `flutter test integration_test/app_flows_test.dart -d emulator-5554` (up to 3 attempts — the live binding occasionally hangs at 0 tests passed, as in the studio's other apps), host-side `adb screencap` watcher (tag `DINAM`), relaunch + alarm/file checks, logcat |
 
 The e2e job uploads `artifacts/`:
 
-- `screenshots/*.png` — one real capture per checkpoint (55 shots, rendered
+- `screenshots/*.png` — one real capture per checkpoint (64 shots, rendered
   in-app via `RepaintBoundary` and pulled with `run-as`),
 - `integration-test.txt` — flutter test output,
 - `logcat*.txt`, `alarms.txt`, `wallpaper.txt`, `app-files.txt`, `dinam_state.json`,
@@ -21,7 +21,7 @@ The e2e job uploads `artifacts/`:
   ChandraAlertReceiver), files in the app's `files/` dir, and the screenshot list.
 
 The job fails on a test assertion, a non-zero `flutter test` exit, fewer than
-53 screenshots, or a native crash line in logcat.
+62 screenshots, or a native crash line in logcat.
 
 The emulator step runs `scripts/ci_e2e.sh`: it dismisses boot-time ANR dialogs
 and keeps the screen on, tries the flow up to three times, then installs the
@@ -67,7 +67,8 @@ without the grant.)
 | `core_test.dart` | 29 | Panchanga at sunset (27 Dec 2026), sunrise/sunset, Margazhi 12, week-strip tithis 5–11, 1905 spans, December 2026 festival marks (Ekadasi 4 & 20, Pradosham 6 & 21, Amavasya 8, Thiruvonam 13–14, Kiruthigai 22, Purnima 24) and Pongal 14 Jan 2027, Pradosham basis, kalam octants, Abhijit, Brahma muhurta, 16-part Gowri, good windows avoid all kalam windows and are sorted, Vimshottari start lord, Chandra alert text, shraddha date / next occurrence / text, janma star day, guidance narrative (gochara, dasha, tara bala, transits), gochara weights & ratio, same/different rasi readings, Kuja dosha from Lagna and Moon, navamsa, observance JSON, date/time parsing, next observance search, IST day start |
 | `controller_test.dart` | 9 | Fresh load defaults + 6,540 places with states + background calls + native state sync; stored prefs round trip; theme/basis/location persistence; birth save and notification permission flow; observance CRUD + wallpaper apply/restore calls + image pick; shraddha record CRUD; wipe; navigation/overlay/calendar month helpers; moon phase extremes |
 | `app_test.dart` | 8 | 360×760 dp widget tests: Today hero / panchangam card / basis toggle / theme cycle / panchangam sheet (sunrise + sunset readings) / week strip / location search; Today after birth details (For You card, gochara link, jathagam link); Calendar month grid, selection, day sheet, January 2027 Pongal, back to today; Jathagam birth dialog flow (typed date, place search) + Rasi/Navamsa + Dasha + Transits + Gochara overlay + Ashtakavarga chips + full scroll; Gochara screen day arrows and rasi expansion; More — Muhurta day arrows, Shraddham add/expand/year query/edit/remove, About and wipe; Vratham add + tithi picker + apply/restore + switch + rename + remove; dark mode across all tabs. Every step asserts `tester.takeException()` is null |
-| `tamil_test.dart` | 6 | Tamil core localization (names, dates, tithi/yoga/karana, gochara, Sade Sati, shraddha, alerts, persisted language, wipe keeps language), every main tab/sub-tab and dialogs/pickers rendered in Tamil without overflow, English↔Tamil switch from More. |
+| `tamil_test.dart` | 7 | Tamil core localization (names, dates, tithi/yoga/karana, gochara, Sade Sati, shraddha, alerts, persisted language, wipe keeps language), every main tab/sub-tab and dialogs/pickers rendered in Tamil without overflow, English↔Tamil switch from More. |
+| `features_test.dart` | 14 | Porutham engine and rules, muhurta finder rule checks, alert plan (45 days morning/personal/widget), 108 Namakaranam syllables, new festival marks, controller alert/backup persistence, UI for porutham, muhurta finder, calendar filters, share sheets, + Vratham, alert switches/backup/elder mode, Today date picker |
 
 Engine tests assert against PyJHora, not hand-written expectations. The
 dasha date tolerance (≤ 5 days over the 120-year cycle, ≤ 4 days on antardasha

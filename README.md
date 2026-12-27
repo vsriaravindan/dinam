@@ -1,4 +1,4 @@
-# Naal 2.2 — Tamil panchangam, jathagam and gochara
+# Naal 2.3 — Tamil panchangam, jathagam, porutham and more
 
 **Naal** (நாள், "day") is an offline Tamil calendar and jyotish companion for
 Android: today's panchangam, festival calendar, full birth chart (Rasi and
@@ -20,12 +20,12 @@ with or endorsed by the original app's publisher.
 | | |
 | --- | --- |
 | Android package | `app.dinam.calendar` |
-| Version | 2.2.0+7 |
+| Version | 2.3.0+8 |
 | Stack | Flutter 3.50.2 / Dart 3.14.2; thin Kotlin layer for alarms, receivers, wallpaper and notifications |
 | Android | minSdk 26, targetSdk 35, compileSdk 36 |
 | Permissions | `SET_WALLPAPER`, `RECEIVE_BOOT_COMPLETED`, `POST_NOTIFICATIONS`, `READ_MEDIA_IMAGES`, `READ_EXTERNAL_STORAGE` (≤ API 32) — **no `INTERNET`** |
 | Ephemeris | `assets/data/ephemeris.bin` (6.78 MB): true sidereal longitudes, Lahiri ayanamsa, every 6 hours, **1900 – 2150**, computed with Swiss Ephemeris |
-| Tests | 74 Dart tests (`flutter test test/`) + Android API 34 emulator e2e flow |
+| Tests | 89 Dart tests (`flutter test test/`) + Android API 34 emulator e2e flow |
 | Licence | AGPL-3.0-or-later (see [`LICENSE`](LICENSE), [`NOTICE`](NOTICE)) |
 
 [![android-e2e](https://github.com/vsriaravindan/dinam/actions/workflows/android-e2e.yml/badge.svg)](https://github.com/vsriaravindan/dinam/actions/workflows/android-e2e.yml)
@@ -35,16 +35,16 @@ with or endorsed by the original app's publisher.
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | 0 issues |
-| `flutter test test/` | **74/74 passed** — 21 engine (against PyJHora), 30 core, 9 controller, 8 widget, 6 Tamil localization/UI |
+| `flutter test test/` | **89/89 passed** — 21 engine (against PyJHora), 30 core, 9 controller, 8 app, 7 Tamil localization/UI, 14 new-feature tests |
 | Engine vs PyJHora 5.0.8.5 | 7 panchanga cases: tithi, nakshatra, yoga, karana, all 9 graha signs exact; degrees ≤ 0.03°; lagna ≤ 0.05°. 3 birth charts: Rasi ≤ 0.05°, Navamsa signs exact, dasha lords exact, BAV & SAV exact (337) |
 | Interpolation error | ≤ 0.0058° against direct Swiss Ephemeris calls over 250 random instants, 1900 – 2150 |
-| `flutter build apk --release` | built, 57.2 MB (57,167,985 bytes); sha256 `0e787a10397df4d02050a2a77fefecbe25ba1621fae529a323f63aa39a2be300` |
-| Release manifest (`aapt2 dump badging`) | `app.dinam.calendar` (package id kept so it updates the same app), label **Naal** (Tamil launcher label **நாள்**), versionName `2.2.0`, versionCode `7`, targetSdk 35, compileSdk 36; permissions SET_WALLPAPER, READ_EXTERNAL_STORAGE (≤32), RECEIVE_BOOT_COMPLETED, READ_MEDIA_IMAGES, POST_NOTIFICATIONS — **no `INTERNET`** |
+| `flutter build apk --release` | built, 57.8 MB (57,794,977 bytes); sha256 `cd4c9b69f65423d008beb03b67e236a6679ab6311e1e5457c42e904fae781416` |
+| Release manifest (`aapt2 dump badging`) | `app.dinam.calendar` (package id kept so it updates the same app), label **Naal** (Tamil launcher label **நாள்**), versionName `2.3.0`, versionCode `8`, targetSdk 35, compileSdk 36; permissions SET_WALLPAPER, READ_EXTERNAL_STORAGE (≤32), RECEIVE_BOOT_COMPLETED, READ_MEDIA_IMAGES, POST_NOTIFICATIONS — **no `INTERNET`** |
 | CI `unit` job + `e2e` job (Android API 34 emulator) | **green** — [run 52104288831](https://github.com/vsriaravindan/dinam/actions/runs/52104288831) on commit `bd90585` (attempt 2 after the known live-binding hang); 55 captures (startup + 54 checkpoints, including 14 Tamil screens), real WallpaperManager apply + restore, `DailyReceiver` + `ChandraAlertReceiver` registered, `dinam_state.json` written by a normal launch, no crash lines in logcat |
 
 Screens from the emulator run are committed under [`shots/e2e/`](shots/e2e)
-(55 in-app rendered captures: startup frame + 54 checkpoints, including 14
-Tamil screens). Release notes: [`docs/RELEASE-2.2.0.md`](docs/RELEASE-2.2.0.md).
+(64 in-app rendered captures: startup frame + 63 checkpoints, including 14
+Tamil screens and the 2.3 features). Release notes: [`docs/RELEASE-2.3.0.md`](docs/RELEASE-2.3.0.md).
 
 ## What is in it
 
@@ -81,6 +81,34 @@ Five navigation tabs:
 
 Also:
 
+- **Porutham** — marriage matching: enter girl and boy birth details, get
+  the traditional ten poruthams (Dina, Gana, Mahendra, Stree Deerga, Yoni,
+  Rasi, Rasiyathipati, Vashya, Varna, Nadi), a score out of 10, item-by-item
+  reasons and Kuja dosha from both charts.
+- **Muhurta finder** — pick a purpose (wedding, housewarming, vehicle
+  purchase, naming ceremony, upanayanam, business opening, travel) and scan
+  30/60/90 days for matching days with good Gowri windows.
+- **Home-screen widget** — today's tithi, nakshatra/festival, Tamil month
+  day, sunrise/sunset, Rahu kalam and first good time, refreshed from the
+  same precomputed plan as the app.
+- **Morning panchangam and personal transit alerts** — optional daily
+  morning digest at your chosen time, and 08:05 alerts for dasha/antardasha
+  changes, Sade Sati phase changes, Sani/Guru/Rahu-Ketu peyarchi and janma
+  nakshatra days.
+- **Share cards (image or PDF)** — share a Jathagam card (Rasi chart, grahas,
+  name letters, running dasha) or a monthly panchangam card through Android's
+  share sheet; the native layer converts the rendered card to a one-page PDF.
+- **Backup and restore** — export every preference (birth details, match
+  profiles, shraddha records, vratham observances, language, alerts) as one
+  JSON file and restore it from the document picker.
+- **Richer Tamil calendar** — Puthandu, Chitra Pournami, Vaikasi Visakam,
+  Aadi Pooram, Aadi Velli, Thai Poosam, Thai Amavasai, Purattasi Saturdays,
+  Karthigai Somavaram, Vaikunta Ekadasi, Hanuman Jayanthi and Thiruvathirai,
+  with All / Festivals / Fasting / Moon & stars filters and a “+ Vratham”
+  shortcut on day marks.
+- **Elder-friendly mode** — larger text, a simpler Today screen and
+  high-contrast palettes; plus a good-time-now banner, Today date picker for
+  any day's panchangam, and Namakaranam name letters in the Jathagam.
 - **Full Tamil interface** — switch English / தமிழ் in More; all tabs, sheets,
   dialogs, pickers, panchangam and jathagam terms, gochara and dasha sentences,
   shraddha explanations, festival marks, notifications and Android channel
@@ -116,7 +144,7 @@ cd /home/ubuntu/projects/dinam
 
 flutter pub get
 flutter analyze                 # 0 issues
-flutter test test/              # 74 tests
+flutter test test/              # 89 tests
 
 flutter build apk --debug       # build/app/outputs/flutter-apk/app-debug.apk
 flutter build apk --release     # build/app/outputs/flutter-apk/app-release.apk

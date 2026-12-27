@@ -1,5 +1,43 @@
 # Changelog
 
+## [2.3.0] — 2026-12-27
+
+Porutham, muhurta finder, home widget, alerts, share cards, backup, richer
+festival calendar and elder-friendly mode.
+
+### Added
+
+- **Porutham (marriage matching)** from two birth profiles: ten poruthams,
+  score /10, explanations, Kuja dosha from both charts; profiles persisted.
+- **Muhurta finder**: 30/60/90-day day search for seven purposes using
+  weekday, nakshatra, tithi and good Gowri windows.
+- **Home-screen app widget** with today's tithi, nakshatra/marks, Tamil month
+  day, sunrise/sunset, Rahu kalam and first good time from a Dart-precomputed
+  45-day plan (`widgetDays` in `dinam_state.json`), with native fallback.
+- **Morning panchangam alert** (configurable time, default 07:00) and
+  **personal transit alerts** (08:05: dasha/antardasha change, Sade Sati
+  phase, Sani/Guru/Rahu-Ketu peyarchi, janma nakshatra day, Chandra Ashtamam
+  start), computed in Dart, delivered by native receivers with channels.
+- **Share Jathagam and monthly panchangam cards** as PNG or one-page PDF via
+  Android share sheet / FileProvider; PDF built natively with PdfDocument.
+- **Backup and restore** of all preferences as a JSON file via share sheet
+  and system document picker.
+- **Richer festival calendar**: Puthandu, Chitra Pournami, Vaikasi Visakam,
+  Aadi Pooram, Aadi Velli, Thai Poosam, Thai Amavasai, Purattasi Saturday,
+  Karthigai Somavaram, Vaikunta Ekadasi, Hanuman Jayanthi, Thiruvathirai;
+  month filter chips (All/Festivals/Fasting/Moon & stars); “+ Vratham”
+  shortcut on panchangam marks (Pradosham/Ekadasi/Purnima/Amavasya presets).
+- **Elder-friendly mode**: text scale 1.16, simpler Today layout and
+  high-contrast light/dark palettes; good-time-now banner; Today date picker
+  for any day's panchangam; Namakaranam name letters in Jathagam (108 pada
+  syllables).
+
+### Verified
+
+- `flutter analyze`: 0 issues; `flutter test test/`: 89/89 passed.
+- Release APK: version 2.3.0+8, manifest no `INTERNET`, Tamil label நாள்.
+- Android 34 emulator e2e via GitHub Actions with 64 captures.
+
 ## [2.2.0] — 2026-12-27
 
 Full Tamil interface and a fix for nakshatra pada values.

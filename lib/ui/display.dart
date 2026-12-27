@@ -91,6 +91,25 @@ IconData festivalIcon(String id) {
       return Icons.vertical_align_bottom_rounded;
     case 'KIRUTHIGAI':
       return Icons.star_rounded;
+    case 'PUTHANDU':
+      return Icons.wb_twilight_rounded;
+    case 'CHITRA_POURNAMI':
+    case 'VAIKASI_VISAKAM':
+    case 'THAI_POOSAM':
+      return Icons.local_fire_department_rounded;
+    case 'AADI_POORAM':
+    case 'AADI_VELLI':
+    case 'THIRUVATHIRAI':
+      return Icons.local_florist_rounded;
+    case 'THAI_AMAVASAI':
+      return Icons.dark_mode_rounded;
+    case 'PURATTASI_SATURDAY':
+    case 'KARTHIGAI_SOMAVARAM':
+      return Icons.self_improvement_rounded;
+    case 'VAIKUNTA_EKADASI':
+      return Icons.temple_hindu_rounded;
+    case 'HANUMAN_JAYANTHI':
+      return Icons.auto_awesome_rounded;
     default:
       return Icons.event_rounded;
   }
