@@ -387,6 +387,16 @@ void main() {
       expect(tithiName(20), 'Panchami');
     });
 
+    test('should return nakshatra padas 1..4 across the zodiac', () {
+      final t = Tithi.instance;
+      for (var pada = 0; pada < 4; pada++) {
+        for (var nak = 0; nak < 27; nak++) {
+          final lon = (nak + (pada + 0.5) / 4) * (360.0 / 27.0);
+          expect(t.padaOf(lon), pada + 1, reason: 'nak $nak pada ${pada + 1}');
+        }
+      }
+    });
+
     test('should find the next observance within 46 days', () {
       const obs = [
         Observance(

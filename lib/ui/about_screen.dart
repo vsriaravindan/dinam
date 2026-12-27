@@ -5,6 +5,7 @@ import 'kit.dart';
 import 'logo.dart';
 import 'palette.dart';
 import 'widgets.dart';
+import 'txt.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key, required this.controller});
@@ -18,7 +19,7 @@ class AboutScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        BackHeader(title: 'About Naal', subtitle: 'Version 2.1.0 · offline Tamil panchangam', onBack: c.closeOverlay),
+        BackHeader(title: 'About Naal', subtitle: 'Version 2.2.0 · offline Tamil panchangam', onBack: c.closeOverlay),
         NightPanel(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
           child: Column(
@@ -33,15 +34,15 @@ class AboutScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('Naal', style: displayStyle(48, color: p.onNight, height: 0.95)),
-                        Text('நாள்', style: tamilStyle(22, color: p.saffron, weight: FontWeight.w700)),
+                        Txt('Naal', style: displayStyle(48, color: p.onNight, height: 0.95)),
+                        Txt('நாள்', style: tamilStyle(22, color: p.saffron, weight: FontWeight.w700)),
                       ],
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
+              Txt(
                 'A daily Tamil panchangam, jathagam and transit guide that runs entirely on your phone. No account, no ads, no network permission.',
                 style: sansStyle(13.5, color: p.onNight, height: 1.5),
               ),
@@ -55,7 +56,7 @@ class AboutScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              Text(
+              Txt(
                 'UNOFFICIAL BUILD · an independent rebuild of Dinam 1.1.1, built by Sri Aravindan. Not affiliated with or endorsed by the original app\'s publisher.',
                 style: sansStyle(11.5, color: p.nightSoft, height: 1.45),
               ),
@@ -67,9 +68,10 @@ class AboutScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('What is new in Naal 2.1', style: displayStyle(22, color: p.ink, height: 1.05)),
+              Txt('What is new in Naal 2.2', style: displayStyle(22, color: p.ink, height: 1.05)),
               const SizedBox(height: 8),
               for (final line in const [
+                'Full Tamil interface: switch English / தமிழ் in More → App language. Every label, reading, dialog, date and alert is translated, and the choice is remembered.',
                 'A new name and mark: Naal (நாள், day), with a crescent cradling the sun, and a fresh interface in palm-leaf paper and midnight indigo with Tamil script alongside English labels.',
                 'Every tithi, nakshatra, yoga, karana, lagna and planet position is computed live from Swiss Ephemeris sidereal longitudes — the engine Jagannatha Hora uses — instead of pre-baked lookup rows.',
                 'Full Jathagam: Rasi and Navamsa charts, degree and nakshatra pada for all nine grahas, dignity, Kuja dosha, Vimshottari dasha in three levels and Ashtakavarga.',
@@ -87,7 +89,7 @@ class AboutScreen extends StatelessWidget {
                         child: Icon(Icons.check_circle_rounded, size: 15, color: p.good),
                       ),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(line, style: sansStyle(12.5, color: p.ink, height: 1.42))),
+                      Expanded(child: Txt(line, style: sansStyle(12.5, color: p.ink, height: 1.42))),
                     ],
                   ),
                 ),
@@ -100,7 +102,7 @@ class AboutScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Where the numbers come from', style: displayStyle(22, color: p.ink, height: 1.05)),
+              Txt('Where the numbers come from', style: displayStyle(22, color: p.ink, height: 1.05)),
               const SizedBox(height: 6),
               LedgerRow(
                 label: 'Ephemeris',
@@ -146,9 +148,9 @@ class AboutScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Your data stays here', style: displayStyle(22, color: p.ink, height: 1.05)),
+              Txt('Your data stays here', style: displayStyle(22, color: p.ink, height: 1.05)),
               const SizedBox(height: 6),
-              Text(
+              Txt(
                 'Location, birth details, observances, shraddha records and wallpaper state live only in the app\'s private storage. Nothing is uploaded, and the app does not ask for INTERNET. Clearing data removes all of it, including the saved wallpaper copy.',
                 style: sansStyle(12.5, color: p.inkSoft, height: 1.45),
               ),

@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/festivals.dart';
 import '../core/formats.dart';
+import '../core/l10n.dart';
 import '../core/tithi.dart';
 import 'palette.dart';
+import 'txt.dart';
 
 const List<String> tithiShortNames = [
   'Prat', 'Dwit', 'Trit', 'Chat', 'Panch', 'Shash', 'Sapt', 'Asht', 'Nava',
@@ -12,14 +14,23 @@ const List<String> tithiShortNames = [
   'Tray', 'Chatur', 'Amav',
 ];
 
-String tithiShort(int n) => tithiShortNames[(n - 1).clamp(0, 29)];
+const List<String> tithiShortTa = [
+  'பிர', 'துவி', 'திரு', 'சது', 'பஞ்', 'சஷ்', 'சப்', 'அஷ்', 'நவ',
+  'தச', 'ஏகா', 'துவா', 'திரயோ', 'சதுர்', 'பௌ', 'பிர', 'துவி', 'திரு',
+  'சது', 'பஞ்', 'சஷ்', 'சப்', 'அஷ்', 'நவ', 'தச', 'ஏகா', 'துவா',
+  'திரயோ', 'சதுர்', 'அமா',
+];
+
+String tithiShort(int n) => L10n.isTa
+    ? tithiShortTa[(n - 1).clamp(0, 29)]
+    : tithiShortNames[(n - 1).clamp(0, 29)];
 
 /// Short paksha tag for a tithi: `S` (Sukla) or `K` (Krsna).
 String pakshaLetter(int n) => n <= 15 ? 'S' : 'K';
 
-String pakshaName(int n) => n <= 15 ? 'Sukla Paksham' : 'Krsna Paksham';
-String pakshaTamilName(int n) => n <= 15 ? 'வளர்பிறை' : 'தேய்பிறை';
-String pakshaEnglish(int n) => n <= 15 ? 'Valarpirai' : 'Theipirai';
+String pakshaName(int n) => lPaksha(n);
+String pakshaTamilName(int n) => lPakshaTamil(n);
+String pakshaEnglish(int n) => L10n.isTa ? lPakshaTamil(n) : (n <= 15 ? 'Valarpirai' : 'Theipirai');
 
 String hm(int ms) => timeHmmA(ms);
 String hmShort(int ms) => timeHHmm(ms);
@@ -105,7 +116,7 @@ class GrahaBadge extends StatelessWidget {
         color: p.softFor(tone),
         shape: BoxShape.circle,
       ),
-      child: Text(
+      child: Txt(
         letter,
         style: sansStyle(size * 0.42, weight: FontWeight.w700, color: p.strongFor(tone), height: 1.0),
       ),
@@ -114,6 +125,32 @@ class GrahaBadge extends StatelessWidget {
 }
 
 String grahaLetter(String name) {
+  if (L10n.isTa) {
+    switch (name) {
+      case 'Suryan':
+        return 'சூ';
+      case 'Chandran':
+        return 'சந்';
+      case 'Sevvai':
+        return 'செ';
+      case 'Budhan':
+        return 'பு';
+      case 'Guru':
+        return 'கு';
+      case 'Sukran':
+        return 'வெ';
+      case 'Sani':
+        return 'சனி';
+      case 'Rahu':
+        return 'ரா';
+      case 'Ketu':
+        return 'கே';
+      case 'Lagna':
+        return 'ல';
+      default:
+        return name.isEmpty ? '?' : name.substring(0, 1);
+    }
+  }
   switch (name) {
     case 'Suryan':
       return 'Su';

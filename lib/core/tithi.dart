@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart' show AssetBundle;
 
 import 'ephemeris.dart';
+import 'l10n.dart';
 import 'names.dart';
 
 /// Offset of IST from UTC in milliseconds.
@@ -71,7 +72,7 @@ class Tithi {
 
   int padaOf(double longitude) {
     final within = longitude % (360.0 / 27.0);
-    return (within / (360.0 / 108.0)).floor().clamp(1, 4);
+    return ((within / (360.0 / 108.0)).floor() + 1).clamp(1, 4);
   }
 
   // -------------------------------------------------------------- panchanga
@@ -236,10 +237,9 @@ class Tithi {
 
   // ---------------------------------------------------------------- labels
 
-  String bareName(int n) => tithiName(n);
+  String bareName(int n) => lBareTithi(n);
 
-  String label(int n) =>
-      (n <= 15 ? 'Sukla (valarpirai) ' : 'Krsna (theipirai) ') + bareName(n);
+  String label(int n) => lTithiLabel(n);
 
   String scriptName(int n) => tithiScript(n);
 

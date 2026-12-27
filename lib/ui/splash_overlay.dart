@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'logo.dart';
 import 'palette.dart';
+import 'txt.dart';
 
 /// In-app splash: the Naal mark (crescent cradling the sun) rising on an
 /// indigo field, then the wordmark, Tamil name and credit.
@@ -97,13 +98,13 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(
+                                    Txt(
                                       'Naal',
                                       textAlign: TextAlign.center,
                                       style: displayStyle(56, color: p.onNight, height: 1.0),
                                     ),
                                     const SizedBox(height: 2),
-                                    Text(
+                                    Txt(
                                       'நாள்',
                                       textAlign: TextAlign.center,
                                       style: tamilStyle(20, color: p.saffron, weight: FontWeight.w700),
@@ -115,7 +116,7 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
                             const SizedBox(height: 12),
                             Opacity(
                               opacity: subAlpha,
-                              child: Text(
+                              child: Txt(
                                 'Tamil panchangam · jathagam · gochara',
                                 textAlign: TextAlign.center,
                                 style: sansStyle(12, weight: FontWeight.w500, color: p.nightSoft, em: 0.04),
@@ -130,7 +131,7 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
                         bottom: 44,
                         child: Opacity(
                           opacity: creditAlpha,
-                          child: Text(
+                          child: Txt(
                             'SRI ARAVINDAN',
                             textAlign: TextAlign.center,
                             style: sansStyle(
