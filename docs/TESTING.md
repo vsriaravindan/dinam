@@ -15,6 +15,9 @@ The e2e job uploads `artifacts/`:
 
 - `screenshots/*.png` — one real capture per checkpoint (64 shots, rendered
   in-app via `RepaintBoundary` and pulled with `run-as`),
+- `widget-home.png` — real emulator home screen after pinning the panchangam
+  widget via More → Add widget to home screen, plus `home_ui.xml`,
+  `appwidget.txt` and `widget_step*.xml`,
 - `integration-test.txt` — flutter test output,
 - `logcat*.txt`, `alarms.txt`, `wallpaper.txt`, `app-files.txt`, `dinam_state.json`,
 - `checks.txt` — alarms registered for `app.dinam.calendar` (DailyReceiver and

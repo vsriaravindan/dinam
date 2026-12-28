@@ -41,11 +41,12 @@ with or endorsed by the original app's publisher.
 | Interpolation error | ≤ 0.0058° against direct Swiss Ephemeris calls over 250 random instants, 1900 – 2150 |
 | `flutter build apk --release` | built, 57.9 MB (57,861,569 bytes); sha256 `869a2f3763a9e10b0b174f3ea7866b3025ab606c2edd720c5ec97993266530d8` |
 | Release manifest (`aapt2 dump badging`) | `app.dinam.calendar` (package id kept so it updates the same app), label **Naal** (Tamil launcher label **நாள்**), versionName `2.3.0`, versionCode `8`, targetSdk 35, compileSdk 36; permissions SET_WALLPAPER, READ_EXTERNAL_STORAGE (≤32), RECEIVE_BOOT_COMPLETED, READ_MEDIA_IMAGES, POST_NOTIFICATIONS — **no `INTERNET`** |
-| CI `unit` job + `e2e` job (Android API 34 emulator) | **green** — [run 52104288831](https://github.com/vsriaravindan/dinam/actions/runs/52104288831) on commit `bd90585` (attempt 2 after the known live-binding hang); 55 captures (startup + 54 checkpoints, including 14 Tamil screens), real WallpaperManager apply + restore, `DailyReceiver` + `ChandraAlertReceiver` registered, `dinam_state.json` written by a normal launch, no crash lines in logcat |
+| CI `unit` job + `e2e` job (Android API 34 emulator) | **green** — [run 52221895469](https://github.com/vsriaravindan/dinam/actions/runs/52221895469) on commit `3274cb3`; 64 in-app captures (including 14 Tamil screens) plus `65_widget_home.png`, the real Android 34 home screen after **More → Add widget to home screen** (live text verified via uiautomator and `dumpsys appwidget`), real WallpaperManager apply + restore, `DailyReceiver` + `ChandraAlertReceiver` registered, `dinam_state.json` written by a normal launch, no crash lines in logcat |
 
 Screens from the emulator run are committed under [`shots/e2e/`](shots/e2e)
 (64 in-app rendered captures: startup frame + 63 checkpoints, including 14
-Tamil screens and the 2.3 features). Release notes: [`docs/RELEASE-2.3.0.md`](docs/RELEASE-2.3.0.md).
+Tamil screens and the 2.3 features, plus `65_widget_home.png` — the actual
+home screen with the pinned panchangam widget). Release notes: [`docs/RELEASE-2.3.0.md`](docs/RELEASE-2.3.0.md).
 
 ## What is in it
 
