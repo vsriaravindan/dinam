@@ -114,11 +114,16 @@ void main() {
     });
 
     test('should put major festivals before minor marks', () {
-      final ms = utcMsIst(2027, 1, 14, 12, 0);
+      // Makara sankranti 2027 falls at 21:07 IST on 14 Jan, after sunset,
+      // so Thai 1 / Pongal is Friday 15 Jan (Drik Panchang agrees).
+      final ms = utcMsIst(2027, 1, 15, 12, 0);
       final marks = Festivals.instance.forDay(ms, lat, lon, Tithi.instance.sunsetFor(ms, lat, lon));
       expect(marks.first.name, 'Pongal');
       expect(marks.first.major, isTrue);
       expect(marks.first.tone, Tone.festival);
+      final before = utcMsIst(2027, 1, 14, 12, 0);
+      final prev = Festivals.instance.forDay(before, lat, lon, Tithi.instance.sunsetFor(before, lat, lon));
+      expect(prev.any((m) => m.id == 'PONGAL_POT'), isFalse);
     });
 
     test('should tie Pradosham to the sunset tithi', () {
@@ -127,6 +132,46 @@ void main() {
       final sunset = t.sunsetFor(ms, lat, lon);
       final marks = Festivals.instance.forDay(ms, lat, lon, sunset);
       expect(marks.any((m) => m.id == 'BULL'), isTrue);
+    });
+  });
+
+  group('Tamil solar calendar', () {
+    (int, int) mdAt(int y, int m, int d) {
+      final t = Tithi.instance;
+      final ms = utcMsIst(y, m, d, 12, 0);
+      return Festivals.instance.monthAndDay(t.sunriseFor(ms, lat, lon), lat, lon);
+    }
+
+    test('should follow the Tamil Nadu sunset rule for sankranti', () {
+      // 2027 Makara sankranti: 14 Jan 21:07 IST (after sunset) -> Thai 1 = 15 Jan.
+      expect(mdAt(2027, 1, 14), (8, 30));
+      expect(mdAt(2027, 1, 15), (9, 1));
+      // Chithirai 1 = 14 Apr 2027 (sankranti 15:19, before sunset).
+      expect(mdAt(2027, 4, 14), (0, 1));
+      expect(mdAt(2027, 4, 15), (0, 2));
+      // 2029 Panguni: sankranti 12 Feb 22:17 (after sunset) -> 13 Feb.
+      expect(mdAt(2029, 2, 12), (9, 30));
+      expect(mdAt(2029, 2, 13), (10, 1));
+    });
+
+    test('should number every Tamil month day once, in order, for 2027-2029', () {
+      final t = Tithi.instance;
+      var prevMonth = -1, prevDay = 0;
+      for (var i = 0; i < 1095; i++) {
+        final ms = utcMsIst(2027, 1, 1, 12, 0) + i * 86400000;
+        final md = Festivals.instance.monthAndDay(t.sunriseFor(ms, lat, lon), lat, lon);
+        if (i == 0) {
+          expect(md.$2, 17); // Margazhi 17 on 1 Jan 2027
+        } else if (md.$1 == prevMonth) {
+          expect(md.$2, prevDay + 1, reason: 'Tamil day sequence at ${Tithi.local(ms)}');
+        } else {
+          expect(md.$1, (prevMonth + 1) % 12);
+          expect(md.$2, 1);
+        }
+        expect(md.$2, inInclusiveRange(1, 32));
+        prevMonth = md.$1;
+        prevDay = md.$2;
+      }
     });
   });
 
@@ -144,16 +189,20 @@ void main() {
       expect(k.$3.start - sunrise, closeTo(dayLen * 6 / 8, 2));
     });
 
-    test('should centre Abhijit 24 minutes either side of midday', () {
+    test('should centre Abhijit at midday with one-thirtieth of the day either side', () {
+      // 8000 ms day: noon 5000, half-width 8000/30 = 266.
       final ab = Panchangam.instance.abhijit(1000, 9000);
-      expect(ab.start, 5000 - 1440000);
-      expect(ab.end, 5000 + 1440000);
+      expect(ab.start, 5000 - 266);
+      expect(ab.end, 5000 + 266);
     });
 
-    test('should give Brahma muhurta as the last two muhurtas before sunrise', () {
-      final b = Panchangam.instance.brahmaMuhurta(10000000);
-      expect(b.start, 10000000 - 96 * 60000);
-      expect(b.end, 10000000 - 48 * 60000);
+    test('should give Brahma muhurta as the last two of 15 night muhurtas', () {
+      // Night of 12 h (43,200,000 ms): muhurta = 2,880,000 ms.
+      const sunrise = 100000000;
+      const prevSunset = sunrise - 12 * 3600000;
+      final b = Panchangam.instance.brahmaMuhurta(sunrise, prevSunset);
+      expect(b.start, sunrise - 2 * 2880000);
+      expect(b.end, sunrise - 2880000);
     });
 
     test('should build 16 Gowri spans starting at sunrise and sunset', () {
@@ -176,7 +225,8 @@ void main() {
       final sunrise = t.sunriseFor(ms, lat, lon);
       final sunset = t.sunsetFor(ms, lat, lon);
       final next = t.sunriseFor(ms + 86400000, lat, lon);
-      final good = Panchangam.instance.goodWindows(ms, sunrise, sunset, next);
+      final prevSunset = t.sunsetFor(sunrise - 86400000, lat, lon);
+      final good = Panchangam.instance.goodWindows(ms, sunrise, sunset, next, prevSunset);
       expect(good, isNotEmpty);
       final (rk, yk, kk) = Panchangam.instance.kalam(ms, sunrise, sunset);
       for (final w in good) {
@@ -189,6 +239,40 @@ void main() {
       for (var i = 1; i < good.length; i++) {
         expect(good[i].start, greaterThanOrEqualTo(good[i - 1].end));
       }
+    });
+
+    test('should match Drik Panchang timing anchors for New Delhi on 28 Dec 2026', () {
+      const dLat = 28.6356, dLon = 77.2244;
+      final ms = utcMsIst(2026, 12, 28, 12, 0);
+      final t = Tithi.instance;
+      final sunrise = t.sunriseFor(ms, dLat, dLon);
+      final sunset = t.sunsetFor(ms, dLat, dLon);
+      final prevSunset = t.sunsetFor(sunrise - 86400000, dLat, dLon);
+      int minuteOf(int m) => ((m - utcMsIst(2026, 12, 28, 0, 0)) / 60000).round();
+      final ab = Panchangam.instance.abhijit(sunrise, sunset);
+      // Drik Panchang 28 Dec 2026: Abhijit 12:02–12:43 PM, Brahma 05:23–06:18 AM.
+      expect((minuteOf(ab.start) - (12 * 60 + 2)).abs(), lessThanOrEqualTo(2));
+      expect((minuteOf(ab.end) - (12 * 60 + 43)).abs(), lessThanOrEqualTo(2));
+      final bm = Panchangam.instance.brahmaMuhurta(sunrise, prevSunset);
+      expect((minuteOf(bm.start) - (5 * 60 + 23)).abs(), lessThanOrEqualTo(2));
+      expect((minuteOf(bm.end) - (6 * 60 + 18)).abs(), lessThanOrEqualTo(2));
+      // Drik Gowri: Amirtham 07:13–08:30, Visham 08:30–09:48.
+      final g = Panchangam.instance.gowri(ms, sunrise, sunset, t.sunriseFor(sunset + 12 * 3600000, dLat, dLon));
+      expect(g[0].name, 'Amirtham');
+      expect((minuteOf(g[0].end) - (8 * 60 + 30)).abs(), lessThanOrEqualTo(2));
+      expect(g[1].name, 'Visham');
+      expect((minuteOf(g[1].end) - (9 * 60 + 48)).abs(), lessThanOrEqualTo(2));
+    });
+
+    test('should leave Abhijit out of good windows on Wednesdays', () {
+      final ms = utcMsIst(2026, 12, 30, 12, 0); // Wednesday
+      final t = Tithi.instance;
+      final sunrise = t.sunriseFor(ms, lat, lon);
+      final sunset = t.sunsetFor(ms, lat, lon);
+      final next = t.sunriseFor(sunset + 12 * 3600000, lat, lon);
+      final prevSunset = t.sunsetFor(sunrise - 86400000, lat, lon);
+      final good = Panchangam.instance.goodWindows(ms, sunrise, sunset, next, prevSunset);
+      expect(good.any((s) => s.name.contains('Abhijit')), isFalse);
     });
   });
 

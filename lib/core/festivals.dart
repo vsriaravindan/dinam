@@ -15,15 +15,36 @@ class Festivals {
   Festivals._();
   static final Festivals instance = Festivals._();
 
+  /// Tamil solar month (0 = Chittirai .. 11 = Panguni) and day for the civil
+  /// day whose sunrise is [sunrise].
+  ///
+  /// Tamil Nadu sunset rule (the rule Drik Panchang and PyJHora's
+  /// TAMIL_NADU_SUNSET_RULE use): the month begins on the civil day on which
+  /// the Sun enters its rasi if that sankranti falls before that day's
+  /// sunset; a sankranti after sunset begins the month on the next civil day.
+  /// An evening sankranti therefore moves day 1 to the next date, while a
+  /// sankranti between midnight and sunrise still makes that same date day 1.
+  /// Day numbers are counted in IST civil dates, never by dividing sunrise
+  /// timestamps (consecutive sunrises are not 24 h apart).
   (int, int) monthAndDay(int sunrise, double lat, double lon) {
     final t = Tithi.instance;
-    final nextSunrise = t.sunriseFor(sunrise + 86400000, lat, lon);
-    final month = t.monthAt(nextSunrise);
-    final ingress = t.monthStartFor(nextSunrise);
-    var first = t.sunriseFor(ingress, lat, lon);
-    if (ingress < first) first -= 86400000;
-    final day = ((sunrise - first) ~/ 86400000) + 1;
-    return (month, day);
+    final monthAtSunrise = t.monthAt(sunrise);
+    final span = t.monthSpanFor(sunrise);
+    int startDay(int ingress) {
+      var d = Tithi.dayStartOf(ingress);
+      if (ingress >= t.sunsetFor(ingress, lat, lon)) d += 86400000;
+      return d;
+    }
+
+    final today = Tithi.dayStartOf(sunrise);
+    var month = monthAtSunrise;
+    var first = startDay(span[0]);
+    final nextFirst = startDay(span[1]);
+    if (today >= nextFirst) {
+      month = (monthAtSunrise + 1) % 12;
+      first = nextFirst;
+    }
+    return (month, ((today - first) ~/ 86400000) + 1);
   }
 
   List<Mark> forDay(int dayMs, double lat, double lon, int basisMs) {

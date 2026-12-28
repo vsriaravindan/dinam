@@ -60,8 +60,22 @@ CC BY 4.0.
   sunrise with 90.833° zenith). This matches the original app and
   timeanddate; PyJHora's Hindu (no-refraction, centre) sunrise differs by
   2–4 minutes, so the test allows that tolerance.
+- **Tamil month · day** — the Tamil Nadu sunset rule (the rule Drik Panchang
+  and PyJHora's `TAMIL_NADU_SUNSET_RULE` use): the month begins on the civil
+  day of the sankranti if the Sun entered the rasi before that day's sunset,
+  else on the next civil day; days are counted in IST civil dates. Verified
+  1,460/1,460 days against PyJHora and the published Drik Thai Pongal date
+  (15 Jan 2027) — see `docs/ACCURACY.md`.
 - **Kalam, Abhijit, Gowri, Brahma muhurta, good windows** — arithmetic on
-  sunrise/sunset and weekday (`lib/core/panchangam.dart`).
+  sunrise/sunset and weekday (`lib/core/panchangam.dart`): Rahu/Yamagandam/
+  Kuligai are fixed daytime octants; Gowri divides day and night into 8
+  equal parts (weekday table cross-checked against Drik Panchang's Tamil
+  Gowri pages); Abhijit is the 8th of 15 daytime muhurtas (noon ± day/30) and
+  is not observed on Wednesdays; Brahma muhurta is the last two of 15 night
+  muhurtas (previous sunset → sunrise); good windows are the 5 auspicious day
+  Gowri periods plus Abhijit (not Wednesday) and Brahma, minus Rahu kalam,
+  Yamagandam and Kuligai. All verified against Drik Panchang and recomputed
+  from first principles for 1,460 days (`docs/ACCURACY.md`).
 - **Jathagam** — whole-sign houses from the Lagna; Navamsa D9 by the
   universal `(sign × 9 + floor(degree / 3°20′)) mod 12` rule; dignity from
   exaltation/debilitation/own-sign tables; Kuja dosha from Lagna and Moon.

@@ -8,7 +8,7 @@ nothing stays running after a job.
 
 | Job | What it runs |
 | --- | --- |
-| `unit` | `flutter analyze` (0 issues) + `flutter test test/` — 89 Dart tests (21 engine, 30 core, 9 controller, 8 app, 7 Tamil, 14 features) |
+| `unit` | `flutter analyze` (0 issues) + `flutter test test/` — 94 Dart tests (21 engine, 34 core, 9 controller, 9 app, 7 Tamil, 14 features) |
 | `e2e` | debug APK build, KVM Android API 34 emulator (pixel_6, x86_64, google_apis), `flutter test integration_test/app_flows_test.dart -d emulator-5554` (up to 3 attempts — the live binding occasionally hangs at 0 tests passed, as in the studio's other apps), host-side `adb screencap` watcher (tag `DINAM`), relaunch + alarm/file checks, logcat |
 
 The e2e job uploads `artifacts/`:
@@ -26,7 +26,11 @@ The job fails on a test assertion, a non-zero `flutter test` exit, fewer than
 The emulator step runs `scripts/ci_e2e.sh`: it dismisses boot-time ANR dialogs
 and keeps the screen on, tries the flow up to three times, then installs the
 saved debug APK fresh to check a normal launch, `dinam_state.json` and both
-registered alarms.
+registered alarms. It then opens the app's More tab, taps **Add widget to
+home screen**, confirms Pixel Launcher's pin sheet, and fails the job unless
+`dumpsys appwidget` lists `CalendarWidgetProvider` and the home-screen UI
+(`home_ui.xml`) contains the widget's live text (Sunrise, Rahu kalam, Good
+time); `widget-home.png` is the actual home screen captured after pinning.
 
 ## Local commands
 
@@ -64,7 +68,7 @@ without the grant.)
 | File | Count | Covers |
 | --- | --- | --- |
 | `engine_test.dart` | 21 | **PyJHora reference comparison** (fixture `test/fixtures/pyjhora_reference.json`, PyJHora 5.0.8.5): 7 panchanga cases from 1900 to 2149 — tithi, nakshatra, yoga, karana exact; all nine grahas sign exact and degrees ≤ 0.03°; lagna sign and degrees ≤ 0.05°; civil sunrise/sunset within 4 min of PyJHora's Hindu sunrise. 3 birth charts — Rasi signs/degrees ≤ 0.05°, Navamsa signs exact, all 9 mahadasha lords and starts/ends within days over 120 years, first mahadasha's 9 antardashas, Bhinnashtakavarga 8×12 and Sarvashtakavarga exact. Plus ephemeris coverage 1900–2150, Lahiri ayanamsa, 27 Dec 2026 panchangam (Krsna Panchami, Ayilyam, Vishkambha, Kaulava, Margazhi 12, 06:33 / 18:04), tithi span boundaries, Saturn transit search, retrograde detection, Moon-sign windows, navamsa rule, 120-year Vimshottari cycle, gochara score range, Sade Sati phases |
-| `core_test.dart` | 29 | Panchanga at sunset (27 Dec 2026), sunrise/sunset, Margazhi 12, week-strip tithis 5–11, 1905 spans, December 2026 festival marks (Ekadasi 4 & 20, Pradosham 6 & 21, Amavasya 8, Thiruvonam 13–14, Kiruthigai 22, Purnima 24) and Pongal 14 Jan 2027, Pradosham basis, kalam octants, Abhijit, Brahma muhurta, 16-part Gowri, good windows avoid all kalam windows and are sorted, Vimshottari start lord, Chandra alert text, shraddha date / next occurrence / text, janma star day, guidance narrative (gochara, dasha, tara bala, transits), gochara weights & ratio, same/different rasi readings, Kuja dosha from Lagna and Moon, navamsa, observance JSON, date/time parsing, next observance search, IST day start |
+| `core_test.dart` | 34 | Panchanga at sunset (27 Dec 2026), sunrise/sunset, Margazhi 12, week-strip tithis 5–11, 1905 spans, December 2026 festival marks (Ekadasi 4 & 20, Pradosham 6 & 21, Amavasya 8, Thiruvonam 13–14, Kiruthigai 22, Purnima 24) and Pongal 15 Jan 2027, Pradosham basis, kalam octants, Abhijit (noon ± day/30), Brahma muhurta (last two of 15 night muhurtas), 16-part Gowri, good windows avoid all kalam windows and are sorted, Drik Panchang timing anchor for New Delhi 28 Dec 2026, no Abhijit on Wednesdays, Tamil solar calendar (Nadu sunset rule + 1,095-day sequential numbering), Vimshottari start lord, Chandra alert text, shraddha date / next occurrence / text, janma star day, guidance narrative, gochara weights & ratio, Kuja dosha, navamsa, observance JSON, date/time parsing, next observance search, IST day start |
 | `controller_test.dart` | 9 | Fresh load defaults + 6,540 places with states + background calls + native state sync; stored prefs round trip; theme/basis/location persistence; birth save and notification permission flow; observance CRUD + wallpaper apply/restore calls + image pick; shraddha record CRUD; wipe; navigation/overlay/calendar month helpers; moon phase extremes |
 | `app_test.dart` | 8 | 360×760 dp widget tests: Today hero / panchangam card / basis toggle / theme cycle / panchangam sheet (sunrise + sunset readings) / week strip / location search; Today after birth details (For You card, gochara link, jathagam link); Calendar month grid, selection, day sheet, January 2027 Pongal, back to today; Jathagam birth dialog flow (typed date, place search) + Rasi/Navamsa + Dasha + Transits + Gochara overlay + Ashtakavarga chips + full scroll; Gochara screen day arrows and rasi expansion; More — Muhurta day arrows, Shraddham add/expand/year query/edit/remove, About and wipe; Vratham add + tithi picker + apply/restore + switch + rename + remove; dark mode across all tabs. Every step asserts `tester.takeException()` is null |
 | `tamil_test.dart` | 7 | Tamil core localization (names, dates, tithi/yoga/karana, gochara, Sade Sati, shraddha, alerts, persisted language, wipe keeps language), every main tab/sub-tab and dialogs/pickers rendered in Tamil without overflow, English↔Tamil switch from More. |

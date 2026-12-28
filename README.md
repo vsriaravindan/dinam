@@ -35,10 +35,11 @@ with or endorsed by the original app's publisher.
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | 0 issues |
-| `flutter test test/` | **89/89 passed** — 21 engine (against PyJHora), 30 core, 9 controller, 8 app, 7 Tamil localization/UI, 14 new-feature tests |
+| `flutter test test/` | **94/94 passed** — 21 engine (against PyJHora), 34 core, 9 controller, 9 app, 7 Tamil localization/UI, 14 new-feature tests |
+| Accuracy audit (28 Dec 2026) | 1,460/1,460 days exact vs PyJHora (tithi, nakshatra, yoga, karana at noon; Tamil month · day); 192/192 Drik Panchang clock points match; Gowri 7/7 weekday tables and 224/224 period times within 2 min; 0 mismatches in a 1,460-day recomputation of Kalam/Gowri/Abhijit/Brahma/good windows; muhurta finder 7/7 purposes verified — see [`docs/ACCURACY.md`](docs/ACCURACY.md) |
 | Engine vs PyJHora 5.0.8.5 | 7 panchanga cases: tithi, nakshatra, yoga, karana, all 9 graha signs exact; degrees ≤ 0.03°; lagna ≤ 0.05°. 3 birth charts: Rasi ≤ 0.05°, Navamsa signs exact, dasha lords exact, BAV & SAV exact (337) |
 | Interpolation error | ≤ 0.0058° against direct Swiss Ephemeris calls over 250 random instants, 1900 – 2150 |
-| `flutter build apk --release` | built, 57.8 MB (57,794,977 bytes); sha256 `cd4c9b69f65423d008beb03b67e236a6679ab6311e1e5457c42e904fae781416` |
+| `flutter build apk --release` | built, 57.9 MB (57,861,569 bytes); sha256 `869a2f3763a9e10b0b174f3ea7866b3025ab606c2edd720c5ec97993266530d8` |
 | Release manifest (`aapt2 dump badging`) | `app.dinam.calendar` (package id kept so it updates the same app), label **Naal** (Tamil launcher label **நாள்**), versionName `2.3.0`, versionCode `8`, targetSdk 35, compileSdk 36; permissions SET_WALLPAPER, READ_EXTERNAL_STORAGE (≤32), RECEIVE_BOOT_COMPLETED, READ_MEDIA_IMAGES, POST_NOTIFICATIONS — **no `INTERNET`** |
 | CI `unit` job + `e2e` job (Android API 34 emulator) | **green** — [run 52104288831](https://github.com/vsriaravindan/dinam/actions/runs/52104288831) on commit `bd90585` (attempt 2 after the known live-binding hang); 55 captures (startup + 54 checkpoints, including 14 Tamil screens), real WallpaperManager apply + restore, `DailyReceiver` + `ChandraAlertReceiver` registered, `dinam_state.json` written by a normal launch, no crash lines in logcat |
 
@@ -91,7 +92,8 @@ Also:
 - **Home-screen widget** — today's tithi, nakshatra/festival, Tamil month
   day, sunrise/sunset, Rahu kalam and first good time, refreshed from the
   same precomputed plan as the app. Add it from **More → Add widget to home
-  screen** (or from the launcher's widget list).
+  screen** (or from the launcher's widget list); the emulator CI flow pins
+  it through that button and verifies its live text on the home screen.
 - **Morning panchangam and personal transit alerts** — optional daily
   morning digest at your chosen time, and 08:05 alerts for dasha/antardasha
   changes, Sade Sati phase changes, Sani/Guru/Rahu-Ketu peyarchi and janma
