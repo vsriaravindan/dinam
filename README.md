@@ -90,7 +90,8 @@ Also:
   30/60/90 days for matching days with good Gowri windows.
 - **Home-screen widget** — today's tithi, nakshatra/festival, Tamil month
   day, sunrise/sunset, Rahu kalam and first good time, refreshed from the
-  same precomputed plan as the app.
+  same precomputed plan as the app. Add it from **More → Add widget to home
+  screen** (or from the launcher's widget list).
 - **Morning panchangam and personal transit alerts** — optional daily
   morning digest at your chosen time, and 08:05 alerts for dasha/antardasha
   changes, Sade Sati phase changes, Sani/Guru/Rahu-Ketu peyarchi and janma

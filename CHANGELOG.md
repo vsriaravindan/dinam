@@ -14,6 +14,9 @@ festival calendar and elder-friendly mode.
 - **Home-screen app widget** with today's tithi, nakshatra/marks, Tamil month
   day, sunrise/sunset, Rahu kalam and first good time from a Dart-precomputed
   45-day plan (`widgetDays` in `dinam_state.json`), with native fallback.
+  More → **Add widget to home screen** pins it through the launcher with a
+  styled preview; the emulator CI flow adds the widget for real and checks
+  its live text on the home screen.
 - **Morning panchangam alert** (configurable time, default 07:00) and
   **personal transit alerts** (08:05: dasha/antardasha change, Sade Sati
   phase, Sani/Guru/Rahu-Ketu peyarchi, janma nakshatra day, Chandra Ashtamam
